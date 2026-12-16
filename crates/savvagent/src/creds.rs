@@ -17,7 +17,7 @@ pub(crate) enum JsonSecretError {
 }
 
 /// Service name we register entries under.
-const SERVICE: &str = "otto";
+const SERVICE: &str = "savvagent";
 const MCP_PREFIX: &str = "mcp:";
 
 /// `true` when `err` indicates the platform's secret-storage backend is

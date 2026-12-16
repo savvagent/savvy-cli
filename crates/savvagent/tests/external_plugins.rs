@@ -2,7 +2,7 @@
 //! `register_external` surfaces it as a `Box<dyn Plugin>` with the right
 //! manifest id.
 //!
-//! ## Why this lives in the otto crate's tests/, not plugin-wasm's
+//! ## Why this lives in the savvagent crate's tests/, not plugin-wasm's
 //!
 //! Task 9's contract is "external plugins land in the TUI's registry
 //! alongside built-ins." The plugin-wasm crate's own `register.rs`
@@ -16,7 +16,7 @@
 //! ## Fixture handling
 //!
 //! The test depends on the static-world wasm fixture committed at
-//! `crates/otto-plugin-wasm/tests/fixtures/static.wasm`. If the
+//! `crates/savvagent-plugin-wasm/tests/fixtures/static.wasm`. If the
 //! fixture is absent (CI image without the binary, fresh clone before
 //! `just build-fixtures`), the test gracefully skips rather than
 //! failing — the lower-level adapter tests still exercise the same
@@ -24,19 +24,19 @@
 
 use std::sync::Arc;
 
-use otto_plugin::Plugin;
-use otto_plugin_wasm::host_imports::theme;
-use otto_plugin_wasm::register::register_external;
-use otto_plugin_wasm::trust::{TrustFile, tree_hash};
+use savvagent_plugin::Plugin;
+use savvagent_plugin_wasm::host_imports::theme;
+use savvagent_plugin_wasm::register::register_external;
+use savvagent_plugin_wasm::trust::{TrustFile, tree_hash};
 
 /// Path to the static-world wasm fixture, resolved relative to this
-/// integration test's `CARGO_MANIFEST_DIR` (i.e. `crates/otto/`).
+/// integration test's `CARGO_MANIFEST_DIR` (i.e. `crates/savvagent/`).
 /// Mirrors the lookup used by the plugin-wasm crate's own integration
 /// tests so both paths read the same artifact.
 fn fixture_path() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
-        .join("otto-plugin-wasm")
+        .join("savvagent-plugin-wasm")
         .join("tests")
         .join("fixtures")
         .join("static.wasm")
@@ -65,13 +65,13 @@ async fn trusted_static_plugin_appears_in_registered_plugins() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let home = tmp.path();
 
-    // Stage a plugin under the user-scope `.otto/plugins/` tier.
+    // Stage a plugin under the user-scope `.savvagent/plugins/` tier.
     // The directory name must match the manifest id; the fixture's
     // built-in `manifest()` export returns `fixture.static`, but the
     // discovery layer keys off `plugin.toml`'s id (which we set to
     // match the directory name).
     let plugin_id = "fixture.static";
-    let plugin_dir = home.join(".otto/plugins").join(plugin_id);
+    let plugin_dir = home.join(".savvagent/plugins").join(plugin_id);
     std::fs::create_dir_all(&plugin_dir).expect("create plugin dir");
     std::fs::write(
         plugin_dir.join("plugin.toml"),
@@ -82,7 +82,7 @@ id = "{plugin_id}"
 name = "Fixture Static"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
         ),
     )
@@ -128,7 +128,7 @@ otto = "^0.18"
     // Note: disk-side ids use the `<org>.<name>` separator; the runtime
     // `PluginId` shape uses `<vendor>:<rest>` (matches built-ins like
     // `internal:themes`). The conversion lives in
-    // `otto_plugin_wasm::convert::disk_id_to_plugin_id`.
+    // `savvagent_plugin_wasm::convert::disk_id_to_plugin_id`.
     let manifest = result.plugins[0].manifest();
     let runtime_id = plugin_id.replacen('.', ":", 1);
     assert_eq!(manifest.id.as_str(), runtime_id);
@@ -155,7 +155,7 @@ struct BoxedPluginBridge(Box<dyn Plugin>);
 
 #[async_trait::async_trait]
 impl Plugin for BoxedPluginBridge {
-    fn manifest(&self) -> otto_plugin::Manifest {
+    fn manifest(&self) -> savvagent_plugin::Manifest {
         self.0.manifest()
     }
 
@@ -163,22 +163,22 @@ impl Plugin for BoxedPluginBridge {
         &mut self,
         name: &str,
         args: Vec<String>,
-    ) -> Result<Vec<otto_plugin::Effect>, otto_plugin::PluginError> {
+    ) -> Result<Vec<savvagent_plugin::Effect>, savvagent_plugin::PluginError> {
         self.0.handle_slash(name, args).await
     }
 
     async fn on_event(
         &mut self,
-        evt: otto_plugin::HostEvent,
-    ) -> Result<Vec<otto_plugin::Effect>, otto_plugin::PluginError> {
+        evt: savvagent_plugin::HostEvent,
+    ) -> Result<Vec<savvagent_plugin::Effect>, savvagent_plugin::PluginError> {
         self.0.on_event(evt).await
     }
 
     fn render_slot(
         &self,
         slot_id: &str,
-        region: otto_plugin::Region,
-    ) -> Vec<otto_plugin::StyledLine> {
+        region: savvagent_plugin::Region,
+    ) -> Vec<savvagent_plugin::StyledLine> {
         self.0.render_slot(slot_id, region)
     }
 }
@@ -195,7 +195,7 @@ async fn untrusted_static_plugin_is_skipped_with_warning() {
     let home = tmp.path();
 
     let plugin_id = "fixture.static";
-    let plugin_dir = home.join(".otto/plugins").join(plugin_id);
+    let plugin_dir = home.join(".savvagent/plugins").join(plugin_id);
     std::fs::create_dir_all(&plugin_dir).expect("create plugin dir");
     std::fs::write(
         plugin_dir.join("plugin.toml"),
@@ -206,7 +206,7 @@ id = "{plugin_id}"
 name = "Fixture Static"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
         ),
     )

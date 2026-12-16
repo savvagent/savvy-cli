@@ -3,7 +3,7 @@ name = "mcp-connect-fixture"
 version = "0.0.0"
 edition = "2024"
 publish = false
-description = "Test-only MCP server fixture for otto-host tool-registry tests."
+description = "Test-only MCP server fixture for savvagent-host tool-registry tests."
 
 [lib]
 name = "mcp_connect_fixture"

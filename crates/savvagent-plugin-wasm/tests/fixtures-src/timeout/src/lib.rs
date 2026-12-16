@@ -12,7 +12,7 @@
 mod bindings;
 
 use bindings::Guest;
-use bindings::otto::plugin::types as t;
+use bindings::savvagent::plugin::types as t;
 
 struct Component;
 

@@ -5,7 +5,7 @@
 //! and the first 16 hex characters of the SHA-256 tree hash, then chooses:
 //!
 //! - **Enter** → move the staged directory into
-//!   `~/.otto/plugins/<id>/`, write a [`TrustFile`] record, and
+//!   `~/.savvagent/plugins/<id>/`, write a [`TrustFile`] record, and
 //!   `PushNote` a success message.
 //! - **Esc**   → delete the staged directory and `PushNote` a cancel
 //!   message.
@@ -19,11 +19,11 @@
 use std::path::PathBuf;
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyCodePortable, KeyEventPortable, PluginError, Region, Screen, StyledLine, StyledSpan,
     TextMods, ThemeColor,
 };
-use otto_plugin_wasm::trust::TrustFile;
+use savvagent_plugin_wasm::trust::TrustFile;
 
 /// Per-open instance of the trust-prompt modal.
 pub(crate) struct PluginsTrustModal {
@@ -58,10 +58,10 @@ impl PluginsTrustModal {
         }
     }
 
-    /// Confirm — move staging dir to `~/.otto/plugins/<id>/`, write
+    /// Confirm — move staging dir to `~/.savvagent/plugins/<id>/`, write
     /// trust record, and emit a success note.
     fn confirm(&mut self) -> Vec<Effect> {
-        let dest_parent = self.home_dir.join(".otto/plugins");
+        let dest_parent = self.home_dir.join(".savvagent/plugins");
         if let Err(e) = std::fs::create_dir_all(&dest_parent) {
             return vec![
                 Effect::CloseScreen,
@@ -130,7 +130,7 @@ impl PluginsTrustModal {
         vec![
             Effect::CloseScreen,
             push_note(format!(
-                "/plugins install: {} installed; restart otto to load it",
+                "/plugins install: {} installed; restart savvagent to load it",
                 self.id
             )),
         ]
@@ -223,7 +223,7 @@ fn copy_dir_recursive(src: &std::path::Path, dst: &std::path::Path) -> std::io::
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::KeyMods;
+    use savvagent_plugin::KeyMods;
 
     fn key(code: KeyCodePortable) -> KeyEventPortable {
         KeyEventPortable {
@@ -258,7 +258,7 @@ mod tests {
         assert!(matches!(effs[0], Effect::CloseScreen));
         // Staging directory must be gone and the plugin must be in $HOME.
         assert!(!staging.exists(), "staging should be moved/removed");
-        let installed_dir = home.join(".otto/plugins/acme.demo");
+        let installed_dir = home.join(".savvagent/plugins/acme.demo");
         assert!(installed_dir.is_dir(), "installed dir missing");
         assert!(installed_dir.join("plugin.toml").is_file());
         assert!(installed_dir.join("plugin.wasm").is_file());
@@ -296,7 +296,7 @@ mod tests {
         assert!(matches!(effs[0], Effect::CloseScreen));
         assert!(!staging.exists(), "staging should be deleted");
         assert!(
-            !home.join(".otto/plugins/acme.demo").exists(),
+            !home.join(".savvagent/plugins/acme.demo").exists(),
             "no install should happen on cancel"
         );
         let tf = TrustFile::load(home).unwrap();
@@ -313,7 +313,7 @@ mod tests {
         let staging = tmp.path().join("staging-acme.demo");
         stage_fake_plugin(&staging);
         // Pre-create the destination.
-        std::fs::create_dir_all(home.join(".otto/plugins/acme.demo")).unwrap();
+        std::fs::create_dir_all(home.join(".savvagent/plugins/acme.demo")).unwrap();
 
         let mut modal = PluginsTrustModal::new(
             "acme.demo".into(),

@@ -87,7 +87,7 @@ pub struct ProgressState {
     /// close" footer only when this is set.
     pub finished: bool,
     /// Optional final note from the config-writer pass — `Some(reason)`
-    /// when the merge into `~/.otto/lsp.toml` failed, `None`
+    /// when the merge into `~/.savvagent/lsp.toml` failed, `None`
     /// otherwise. Rendered as an extra footer line.
     pub config_error: Option<String>,
 }

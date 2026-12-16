@@ -2,12 +2,12 @@
 //! manifest-parsed plugin candidates. First-wins by plugin id.
 //!
 //! Path precedence (matches sub-projects A/B/C):
-//! 1. `<project>/.otto/plugins/<id>/plugin.toml`
+//! 1. `<project>/.savvagent/plugins/<id>/plugin.toml`
 //! 2. `<project>/.claude/plugins/<id>/plugin.toml`
-//! 3. `~/.otto/plugins/<id>/plugin.toml`
+//! 3. `~/.savvagent/plugins/<id>/plugin.toml`
 //! 4. `~/.claude/plugins/<id>/plugin.toml`
 //!
-//! Project paths beat user paths; within the same scope, `.otto/`
+//! Project paths beat user paths; within the same scope, `.savvagent/`
 //! beats `.claude/`. Discovery is **best-effort**: malformed manifests
 //! produce a warning (returned in [`Discovery::warnings`]) and are skipped
 //! — they do not abort the walk for sibling plugins.
@@ -36,12 +36,12 @@ pub struct DiscoveredPlugin {
 /// (earliest variant = highest priority).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SourceScope {
-    /// `<project>/.otto/plugins/`
-    ProjectOtto,
+    /// `<project>/.savvagent/plugins/`
+    ProjectSavvagent,
     /// `<project>/.claude/plugins/`
     ProjectClaude,
-    /// `~/.otto/plugins/`
-    UserOtto,
+    /// `~/.savvagent/plugins/`
+    UserSavvagent,
     /// `~/.claude/plugins/`
     UserClaude,
 }
@@ -62,7 +62,7 @@ pub struct Discovery {
 /// Discover plugins from the four standard paths.
 ///
 /// `project_root` is the directory returned by the same project-root
-/// resolver `OTTO.md` uses (walk up for `.git/` or `.otto/`).
+/// resolver `SAVVAGENT.md` uses (walk up for `.git/` or `.savvagent/`).
 /// `home_dir` is `dirs::home_dir()` in production; injectable for tests.
 /// Either argument can be `None` to skip its tier (useful when there's no
 /// project context, or for headless smoke tests with no HOME).
@@ -72,16 +72,16 @@ pub fn discover(project_root: Option<&Path>, home_dir: Option<&Path>) -> Discove
 
     let paths: Vec<(Option<PathBuf>, SourceScope)> = vec![
         (
-            project_root.map(|p| p.join(".otto/plugins")),
-            SourceScope::ProjectOtto,
+            project_root.map(|p| p.join(".savvagent/plugins")),
+            SourceScope::ProjectSavvagent,
         ),
         (
             project_root.map(|p| p.join(".claude/plugins")),
             SourceScope::ProjectClaude,
         ),
         (
-            home_dir.map(|h| h.join(".otto/plugins")),
-            SourceScope::UserOtto,
+            home_dir.map(|h| h.join(".savvagent/plugins")),
+            SourceScope::UserSavvagent,
         ),
         (
             home_dir.map(|h| h.join(".claude/plugins")),
@@ -163,7 +163,7 @@ id = "{id}"
 name = "{id}"
 version = "0.1.0"
 world = "{world}"
-otto = "^0.18"
+savvagent = "^0.18"
 "#
         )
         .unwrap();
@@ -174,25 +174,37 @@ otto = "^0.18"
         let tmp = tempfile::tempdir().unwrap();
         let project = tmp.path().join("project");
         let home = tmp.path().join("home");
-        std::fs::create_dir_all(project.join(".otto/plugins")).unwrap();
-        std::fs::create_dir_all(home.join(".otto/plugins")).unwrap();
+        std::fs::create_dir_all(project.join(".savvagent/plugins")).unwrap();
+        std::fs::create_dir_all(home.join(".savvagent/plugins")).unwrap();
 
-        write_plugin(&project.join(".otto/plugins"), "acme.demo", "plugin-static");
-        write_plugin(&home.join(".otto/plugins"), "acme.demo", "plugin-static");
+        write_plugin(
+            &project.join(".savvagent/plugins"),
+            "acme.demo",
+            "plugin-static",
+        );
+        write_plugin(
+            &home.join(".savvagent/plugins"),
+            "acme.demo",
+            "plugin-static",
+        );
 
         let d = discover(Some(&project), Some(&home));
         assert_eq!(d.plugins.len(), 1);
-        assert_eq!(d.plugins[0].source_scope, SourceScope::ProjectOtto);
+        assert_eq!(d.plugins[0].source_scope, SourceScope::ProjectSavvagent);
     }
 
     #[test]
-    fn otto_beats_claude_within_scope() {
+    fn savvagent_beats_claude_within_scope() {
         let tmp = tempfile::tempdir().unwrap();
         let project = tmp.path().join("project");
-        std::fs::create_dir_all(project.join(".otto/plugins")).unwrap();
+        std::fs::create_dir_all(project.join(".savvagent/plugins")).unwrap();
         std::fs::create_dir_all(project.join(".claude/plugins")).unwrap();
 
-        write_plugin(&project.join(".otto/plugins"), "acme.demo", "plugin-static");
+        write_plugin(
+            &project.join(".savvagent/plugins"),
+            "acme.demo",
+            "plugin-static",
+        );
         write_plugin(
             &project.join(".claude/plugins"),
             "acme.demo",
@@ -201,17 +213,21 @@ otto = "^0.18"
 
         let d = discover(Some(&project), None);
         assert_eq!(d.plugins.len(), 1);
-        assert_eq!(d.plugins[0].source_scope, SourceScope::ProjectOtto);
+        assert_eq!(d.plugins[0].source_scope, SourceScope::ProjectSavvagent);
     }
 
     #[test]
     fn invalid_manifest_warns_but_does_not_block_others() {
         let tmp = tempfile::tempdir().unwrap();
         let project = tmp.path().join("project");
-        std::fs::create_dir_all(project.join(".otto/plugins")).unwrap();
-        write_plugin(&project.join(".otto/plugins"), "good.demo", "plugin-static");
+        std::fs::create_dir_all(project.join(".savvagent/plugins")).unwrap();
+        write_plugin(
+            &project.join(".savvagent/plugins"),
+            "good.demo",
+            "plugin-static",
+        );
 
-        let bad_dir = project.join(".otto/plugins/bad.demo");
+        let bad_dir = project.join(".savvagent/plugins/bad.demo");
         std::fs::create_dir_all(&bad_dir).unwrap();
         std::fs::write(bad_dir.join("plugin.toml"), "not toml at all = ::").unwrap();
 

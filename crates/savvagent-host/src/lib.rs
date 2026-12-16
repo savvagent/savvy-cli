@@ -1,6 +1,6 @@
-//! Otto agent engine.
+//! Savvagent agent engine.
 //!
-//! `otto-host` is the runtime that the TUI links as a library. It owns
+//! `savvagent-host` is the runtime that the TUI links as a library. It owns
 //! conversation state, drives the tool-use loop, and orchestrates connections
 //! to one provider MCP server (over Streamable HTTP) and any number of tool
 //! MCP servers (over stdio).
@@ -51,7 +51,6 @@ pub use config::{
     ToolEndpoint,
 };
 pub use default_prompt::AppVersion;
-pub use otto_protocol::{ListModelsResponse, ModelInfo, ToolDef};
 pub use permissions::{
     ArgPattern, BashNetworkChoice, BashNetworkPolicy, FrontMatterPermissions, PermissionDecision,
     PermissionPolicy, PermissionsToml, Rule, SerializableRule, Verdict,
@@ -60,6 +59,7 @@ pub use sandbox::{
     SCHEMA_VERSION, SandboxConfig, SandboxLoadStatus, SandboxMode, SandboxWrapper,
     ToolSandboxOverride, apply_sandbox,
 };
+pub use savvagent_protocol::{ListModelsResponse, ModelInfo, ToolDef};
 pub use session::{
     BASH_NETWORK_PROMPT_SUMMARY, BashNetResolveError, CancellationReason, Host, HostError,
     TRANSCRIPT_SCHEMA_VERSION, ToolCall, ToolCallStatus, TranscriptError, TranscriptFile,

@@ -1,4 +1,4 @@
-//! Bundled `otto-anthropic` binary. Delegates to
+//! Bundled `savvagent-anthropic` binary. Delegates to
 //! [`provider_anthropic::run`] so the release archive ships the standalone
 //! provider HTTP server alongside the TUI under one installer.
 

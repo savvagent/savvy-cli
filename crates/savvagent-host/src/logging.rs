@@ -3,7 +3,7 @@
 //! Tool subprocesses inherit stderr from the parent by default. When the
 //! parent is the TUI, that bleeds tracing output across ratatui's alternate
 //! screen. We redirect each child's stderr to a per-tool append-only log
-//! file under `~/.otto/logs/tools/` so the diagnostics survive without
+//! file under `~/.savvagent/logs/tools/` so the diagnostics survive without
 //! corrupting the terminal.
 
 use std::fs::{File, OpenOptions};
@@ -12,10 +12,15 @@ use std::path::{Path, PathBuf};
 
 /// Default directory used by [`tool_stderr_log_file`] when `$HOME` resolves.
 ///
-/// Layout: `~/.otto/logs/tools/<binary-basename>.log`.
+/// Layout: `~/.savvagent/logs/tools/<binary-basename>.log`.
 fn tools_log_dir() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")?;
-    Some(PathBuf::from(home).join(".otto").join("logs").join("tools"))
+    Some(
+        PathBuf::from(home)
+            .join(".savvagent")
+            .join("logs")
+            .join("tools"),
+    )
 }
 
 /// Open (creating, append) a per-tool stderr log file for `command`.

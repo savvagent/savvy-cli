@@ -3,7 +3,7 @@
 //! Plugins build these from their hardcoded model lists; the host treats
 //! them as read-only data and never mutates capability records itself.
 
-use otto_protocol::ProviderId;
+use savvagent_protocol::ProviderId;
 
 /// Coarse cost category for a model.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,7 +96,7 @@ impl ProviderCapabilities {
     /// # Examples
     ///
     /// ```
-    /// use otto_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
+    /// use savvagent_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
     ///
     /// let model = ModelCapabilities {
     ///     id: "claude-haiku-4-5".into(),
@@ -157,7 +157,7 @@ impl ProviderCapabilities {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_protocol::ProviderId;
+    use savvagent_protocol::ProviderId;
 
     fn anthropic() -> ProviderId {
         ProviderId::new("anthropic").unwrap()

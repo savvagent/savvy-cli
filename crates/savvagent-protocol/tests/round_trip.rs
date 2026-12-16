@@ -1,6 +1,6 @@
 //! End-to-end JSON round-trip tests covering the surface of SPP.
 
-use otto_protocol::{
+use savvagent_protocol::{
     BlockDelta, CompleteRequest, CompleteResponse, ContentBlock, ErrorKind, Message, ProviderError,
     Role, StopReason, StreamEvent, ToolDef, Usage, UsageDelta,
 };

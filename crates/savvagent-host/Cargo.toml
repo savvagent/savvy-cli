@@ -1,16 +1,16 @@
 [package]
-name = "otto-host"
+name = "savvagent-host"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-description = "Otto agent engine: conversation state, tool-use loop, MCP host"
+description = "Savvagent agent engine: conversation state, tool-use loop, MCP host"
 
 [dependencies]
-otto-protocol.workspace = true
-otto-mcp.workspace = true
-otto-plugin.workspace = true
+savvagent-protocol.workspace = true
+savvagent-mcp.workspace = true
+savvagent-plugin.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
 futures.workspace = true

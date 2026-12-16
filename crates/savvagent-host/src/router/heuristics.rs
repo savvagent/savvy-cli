@@ -7,7 +7,7 @@
 use crate::capabilities::CostTier;
 use crate::router::ProviderView;
 use crate::router::rules::DefaultPick;
-use otto_protocol::ProviderId;
+use savvagent_protocol::ProviderId;
 
 /// Coding-flavored substring keywords (lowercase). Substring (not
 /// whole-word) match — `function` matches `functional`, `refactor`
@@ -242,7 +242,7 @@ mod tests {
 
     use crate::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
     use crate::router::ProviderView;
-    use otto_protocol::ProviderId;
+    use savvagent_protocol::ProviderId;
 
     fn pid(s: &str) -> ProviderId {
         ProviderId::new(s).expect("valid provider id")

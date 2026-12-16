@@ -12,7 +12,7 @@
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyCodePortable, KeyEventPortable, PluginError, Region, Screen, StyledLine, StyledSpan,
     TextMods,
 };
@@ -215,12 +215,12 @@ pub(crate) fn markdown_to_styled_lines(input: &str) -> Vec<StyledLine> {
 }
 
 /// Map a ratatui `Color` Display string to the plugin crate's
-/// [`otto_plugin::ThemeColor`]. `Reset` maps to `None` so the
+/// [`savvagent_plugin::ThemeColor`]. `Reset` maps to `None` so the
 /// runtime inherits from the active theme. This avoids naming the
 /// ratatui Color enum type (which differs between the ratatui 0.29
 /// used by tui-markdown and the ratatui_core used by this crate).
-fn map_color_str(s: &str) -> Option<otto_plugin::ThemeColor> {
-    use otto_plugin::ThemeColor;
+fn map_color_str(s: &str) -> Option<savvagent_plugin::ThemeColor> {
+    use savvagent_plugin::ThemeColor;
     match s {
         "Reset" => None,
         "Black" => Some(ThemeColor::Black),
@@ -311,7 +311,7 @@ mod tests {
     fn key(c: KeyCodePortable) -> KeyEventPortable {
         KeyEventPortable {
             code: c,
-            modifiers: otto_plugin::KeyMods::default(),
+            modifiers: savvagent_plugin::KeyMods::default(),
         }
     }
 

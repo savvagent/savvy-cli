@@ -1,4 +1,4 @@
-//! Test-only utilities shared across the otto crate's unit test modules.
+//! Test-only utilities shared across the savvagent crate's unit test modules.
 //!
 //! `HOME_LOCK` serialises access to the global home-directory env variables,
 //! so any test that uses [`HomeGuard`] (which rewrites them to a temp dir)
@@ -22,7 +22,7 @@ pub static HOME_LOCK: Mutex<()> = Mutex::new(());
 /// RAII guard: on construction, redirects the platform's home-dir env
 /// variables to a fresh tmpdir; on drop, restores the previous values (or
 /// unsets them). Must be held while the test touches home-rooted paths
-/// (e.g. `~/.otto/config.toml`, `~/.otto/trusted-projects.json`).
+/// (e.g. `~/.savvagent/config.toml`, `~/.savvagent/trusted-projects.json`).
 pub struct HomeGuard {
     _td: tempfile::TempDir,
     prev_home: Option<std::ffi::OsString>,

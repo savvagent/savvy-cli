@@ -2,7 +2,7 @@
 //!
 //! The WIT contract is deliberately narrow: there is exactly one operation,
 //! `get(account) -> result<string, keyring-error>`, and the keyring service
-//! name is *not* a parameter — it's hardcoded to `"otto"`. That keeps
+//! name is *not* a parameter — it's hardcoded to `"savvagent"`. That keeps
 //! every plugin sharing one keyring namespace with the host's own
 //! `/connect` flow, and removes "name-collision via crafted service" as
 //! an attack vector.
@@ -33,11 +33,11 @@
 
 use std::sync::Arc;
 
-use crate::provider_world::otto::plugin::keyring_capability as wit;
+use crate::provider_world::savvagent::plugin::keyring_capability as wit;
 
-/// Service identifier under which all otto-managed credentials live.
+/// Service identifier under which all savvagent-managed credentials live.
 /// **Not** configurable by plugins; see the module docs for why.
-pub const OTTO_KEYRING_SERVICE: &str = "otto";
+pub const SAVVAGENT_KEYRING_SERVICE: &str = "savvagent";
 
 /// Per-store keyring state. Holds the manifest-derived allow-list.
 /// Cloning is cheap (internal `Arc`).
@@ -56,7 +56,7 @@ impl KeyringState {
         }
     }
 
-    /// Look up `account` under the otto service.
+    /// Look up `account` under the savvagent service.
     ///
     /// Returns:
     /// - `Ok(secret)` when the account is in the allow-list and the
@@ -69,7 +69,7 @@ impl KeyringState {
         if !self.allowed_accounts.iter().any(|a| a == account) {
             return Err(wit::KeyringError::Denied(account.to_string()));
         }
-        let entry = keyring::Entry::new(OTTO_KEYRING_SERVICE, account)
+        let entry = keyring::Entry::new(SAVVAGENT_KEYRING_SERVICE, account)
             .map_err(|e| wit::KeyringError::Backend(e.to_string()))?;
         match entry.get_password() {
             Ok(s) => Ok(s),
@@ -98,11 +98,11 @@ mod tests {
     }
 
     #[test]
-    fn otto_service_constant_is_stable() {
-        // Locked at "otto" so the value matches what `/connect`
+    fn savvagent_service_constant_is_stable() {
+        // Locked at "savvagent" so the value matches what `/connect`
         // already writes. A change here is a breaking change for every
         // existing user's keyring entries — it should be a deliberate
         // multi-step migration, not a typo.
-        assert_eq!(OTTO_KEYRING_SERVICE, "otto");
+        assert_eq!(SAVVAGENT_KEYRING_SERVICE, "savvagent");
     }
 }

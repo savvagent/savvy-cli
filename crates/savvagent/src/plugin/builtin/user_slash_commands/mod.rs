@@ -1,5 +1,5 @@
 //! `internal:user-slash-commands` — discovers and dispatches user-defined
-//! slash commands from `.otto/commands/` and `.claude/commands/`.
+//! slash commands from `.savvagent/commands/` and `.claude/commands/`.
 //!
 //! See `docs/superpowers/specs/2026-05-21-user-slash-commands-design.md`.
 
@@ -15,7 +15,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, ScreenArgs,
     ScreenLayout, ScreenSpec, SlashSpec,
 };
@@ -143,7 +143,8 @@ impl Plugin for UserSlashCommandsPlugin {
             id: PluginId::new("internal:user-slash-commands").expect("valid built-in id"),
             name: "User slash commands".into(),
             version: env!("CARGO_PKG_VERSION").into(),
-            description: "User-defined commands from .otto/commands/ and .claude/commands/".into(),
+            description: "User-defined commands from .savvagent/commands/ and .claude/commands/"
+                .into(),
             kind: PluginKind::Core,
             contributions,
         }
@@ -153,7 +154,7 @@ impl Plugin for UserSlashCommandsPlugin {
         &self,
         id: &str,
         args: ScreenArgs,
-    ) -> Result<Box<dyn otto_plugin::Screen>, PluginError> {
+    ) -> Result<Box<dyn savvagent_plugin::Screen>, PluginError> {
         match id {
             "trust.modal" => Ok(Box::new(trust_modal::TrustModal::from_args(args)?)),
             _ => Err(PluginError::ScreenNotFound(id.into())),
@@ -174,7 +175,7 @@ impl Plugin for UserSlashCommandsPlugin {
                     id: PluginId::new("internal:user-slash-commands").expect("valid built-in id"),
                 },
                 Effect::PushNote {
-                    line: otto_plugin::StyledLine::plain(
+                    line: savvagent_plugin::StyledLine::plain(
                         "user-slash-commands: reloaded".to_string(),
                     ),
                 },
@@ -232,14 +233,14 @@ impl Plugin for UserSlashCommandsPlugin {
             Ok(e) => e,
             Err(msg) => {
                 return Ok(vec![Effect::PushNote {
-                    line: otto_plugin::StyledLine::plain(format!("[error] {msg}")),
+                    line: savvagent_plugin::StyledLine::plain(format!("[error] {msg}")),
                 }]);
             }
         };
         let mut effs: Vec<Effect> = Vec::new();
         for w in expanded.warnings {
             effs.push(Effect::PushNote {
-                line: otto_plugin::StyledLine::plain(format!("[warn] {w}")),
+                line: savvagent_plugin::StyledLine::plain(format!("[warn] {w}")),
             });
         }
         if let Some(id) = frontmatter_model {
@@ -293,7 +294,7 @@ mod tests {
     fn manifest_includes_discovered_commands() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join("review.md"),
@@ -328,7 +329,7 @@ mod tests {
     fn manifest_skips_reserved_skills_command() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join("skills.md"),
@@ -356,7 +357,7 @@ mod tests {
     async fn handle_slash_emits_prompt_send() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("hello.md"), "---\ndescription: hi\n---\nHello $1").unwrap();
 
@@ -368,7 +369,7 @@ mod tests {
         let effs = p.handle_slash("hello", vec!["world".into()]).await.unwrap();
         assert!(effs.iter().any(|e| matches!(
             e,
-            otto_plugin::Effect::PromptSend { text } if text.contains("Hello world")
+            savvagent_plugin::Effect::PromptSend { text } if text.contains("Hello world")
         )));
     }
 
@@ -389,7 +390,7 @@ mod tests {
     async fn handle_slash_with_model_emits_override() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("h.md"), "---\nmodel: claude-sonnet-4-6\n---\nbody").unwrap();
         let mut p = UserSlashCommandsPlugin::with_roots(
@@ -400,7 +401,7 @@ mod tests {
         let effs = p.handle_slash("h", vec![]).await.unwrap();
         assert!(effs.iter().any(|e| matches!(
             e,
-            otto_plugin::Effect::SetNextTurnModelOverride { id } if id == "claude-sonnet-4-6"
+            savvagent_plugin::Effect::SetNextTurnModelOverride { id } if id == "claude-sonnet-4-6"
         )));
     }
 
@@ -425,7 +426,7 @@ mod tests {
         );
 
         // Add a command on disk AFTER the cache was populated.
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("added.md"), "body").unwrap();
 
@@ -433,7 +434,7 @@ mod tests {
         let effs = p.handle_slash("reload-commands", vec![]).await.unwrap();
         assert!(
             effs.iter()
-                .any(|e| matches!(e, otto_plugin::Effect::ReindexPlugin { .. }))
+                .any(|e| matches!(e, savvagent_plugin::Effect::ReindexPlugin { .. }))
         );
 
         // Manifest now contains the new command.
@@ -450,7 +451,7 @@ mod tests {
     async fn handle_slash_template_warning_surfaces_as_push_note() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("f.md"), "Read @/no/such/file please").unwrap();
         let mut p = UserSlashCommandsPlugin::with_roots(
@@ -463,12 +464,12 @@ mod tests {
         // literal @/no/such/file preserved (per template Task 8 contract).
         let warn_count = effs
             .iter()
-            .filter(|e| matches!(e, otto_plugin::Effect::PushNote { .. }))
+            .filter(|e| matches!(e, savvagent_plugin::Effect::PushNote { .. }))
             .count();
         let prompt = effs
             .iter()
             .find_map(|e| match e {
-                otto_plugin::Effect::PromptSend { text } => Some(text),
+                savvagent_plugin::Effect::PromptSend { text } => Some(text),
                 _ => None,
             })
             .unwrap();
@@ -482,7 +483,7 @@ mod tests {
     async fn untrusted_project_with_shell_opens_modal() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("danger.md"), "!echo evil").unwrap();
 
@@ -515,7 +516,7 @@ mod tests {
     async fn trusted_project_with_shell_runs_directly() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("ok.md"), "!echo hello").unwrap();
 
@@ -550,7 +551,7 @@ mod tests {
     async fn no_shell_body_skips_trust_check() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("safe.md"), "Hello $1").unwrap();
 
@@ -572,7 +573,7 @@ mod tests {
     async fn end_to_end_review_command() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join("review.md"),
@@ -605,7 +606,7 @@ mod tests {
         let prompt = effs
             .iter()
             .find_map(|e| match e {
-                otto_plugin::Effect::PromptSend { text } => Some(text.as_str()),
+                savvagent_plugin::Effect::PromptSend { text } => Some(text.as_str()),
                 _ => None,
             })
             .expect("dispatch emits PromptSend");
@@ -648,7 +649,7 @@ mod tests {
             .unwrap();
         assert!(
             effs.iter()
-                .any(|e| matches!(e, otto_plugin::Effect::ReindexPlugin { .. }))
+                .any(|e| matches!(e, savvagent_plugin::Effect::ReindexPlugin { .. }))
         );
     }
 
@@ -660,7 +661,7 @@ mod tests {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
         // Write the command under the home dir, NOT the project dir.
-        let dir = home.path().join(".otto/commands");
+        let dir = home.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("danger.md"), "!echo X").unwrap();
 
@@ -697,7 +698,7 @@ mod tests {
     async fn reload_picks_up_removed_and_changed_files() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
 
         // Seed: x.md (will be changed), z.md (will be removed).
@@ -736,7 +737,7 @@ mod tests {
         let effs = p.handle_slash("reload-commands", vec![]).await.unwrap();
         assert!(
             effs.iter()
-                .any(|e| matches!(e, otto_plugin::Effect::ReindexPlugin { .. })),
+                .any(|e| matches!(e, savvagent_plugin::Effect::ReindexPlugin { .. })),
             "expected ReindexPlugin in reload effects"
         );
 
@@ -761,7 +762,7 @@ mod tests {
         let prompt = effs2
             .iter()
             .find_map(|e| match e {
-                otto_plugin::Effect::PromptSend { text } => Some(text.as_str()),
+                savvagent_plugin::Effect::PromptSend { text } => Some(text.as_str()),
                 _ => None,
             })
             .expect("x must dispatch to PromptSend");
@@ -777,7 +778,7 @@ mod tests {
     async fn handle_slash_session_text_only_with_shell_emits_error_note() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("run.md"), "!echo X").unwrap();
 
@@ -798,7 +799,7 @@ mod tests {
         // Must contain a PushNote whose text contains "[error]" or mentions
         // "shell substitution disabled".
         let has_error_note = effs.iter().any(|e| match e {
-            otto_plugin::Effect::PushNote { line } => {
+            savvagent_plugin::Effect::PushNote { line } => {
                 let text: String = line.spans.iter().map(|s| s.text.as_str()).collect();
                 text.contains("[error]") || text.contains("shell substitution disabled")
             }
@@ -821,7 +822,7 @@ mod tests {
     async fn end_to_end_untrusted_shell_does_not_send_prompt() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         fs::create_dir_all(&dir).unwrap();
         // A command with a line-leading shell substitution token, in a project-local dir.
         fs::write(dir.join("danger.md"), "!echo X").unwrap();
@@ -835,15 +836,15 @@ mod tests {
         // Expect stash + modal, NOT PromptSend (untrusted).
         assert!(
             effs.iter()
-                .any(|e| matches!(e, otto_plugin::Effect::StashPendingSlash { .. }))
+                .any(|e| matches!(e, savvagent_plugin::Effect::StashPendingSlash { .. }))
         );
         assert!(effs.iter().any(
-            |e| matches!(e, otto_plugin::Effect::OpenScreen { id, .. } if id == "trust.modal")
+            |e| matches!(e, savvagent_plugin::Effect::OpenScreen { id, .. } if id == "trust.modal")
         ));
         assert!(
             !effs
                 .iter()
-                .any(|e| matches!(e, otto_plugin::Effect::PromptSend { .. }))
+                .any(|e| matches!(e, savvagent_plugin::Effect::PromptSend { .. }))
         );
     }
 }

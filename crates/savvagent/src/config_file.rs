@@ -1,4 +1,4 @@
-//! ~/.otto/config.toml schema, load, save, and migration marker.
+//! ~/.savvagent/config.toml schema, load, save, and migration marker.
 //! Single source of truth for non-routing knobs (startup connect policy,
 //! per-provider connect timeout, migration_v1_done marker).
 
@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use crate::plugin::builtin::{
     language::catalog::is_supported as is_supported_language, themes::catalog::Theme,
 };
-use otto_host::StartupConnectPolicy;
-use otto_protocol::ProviderId;
+use savvagent_host::StartupConnectPolicy;
+use savvagent_protocol::ProviderId;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use toml::Table;
@@ -221,7 +221,7 @@ pub struct MigrationSection {
 
 impl ConfigFile {
     fn path_under(root: PathBuf) -> PathBuf {
-        root.join(".otto").join("config.toml")
+        root.join(".savvagent").join("config.toml")
     }
 
     #[cfg(test)]
@@ -1097,7 +1097,7 @@ auth = "oauth"
         let _lock = HOME_LOCK.lock().unwrap();
         let _no_home = NoHomeGuard::new();
         assert_eq!(ConfigFile::default_path_if_home(), None);
-        assert!(ConfigFile::default_path().ends_with(".otto/config.toml"));
+        assert!(ConfigFile::default_path().ends_with(".savvagent/config.toml"));
     }
 
     #[test]
@@ -1112,6 +1112,6 @@ auth = "oauth"
         }
 
         let path = ConfigFile::default_path_if_home().expect("USERPROFILE should be used");
-        assert_eq!(path, tmp.path().join(".otto").join("config.toml"));
+        assert_eq!(path, tmp.path().join(".savvagent").join("config.toml"));
     }
 }

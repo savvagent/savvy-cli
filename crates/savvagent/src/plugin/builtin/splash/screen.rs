@@ -1,7 +1,7 @@
 //! Splash screen — shared startup splash content exposed as a Screen.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyEventPortable, PluginError, Region, Screen, StyledLine, StyledSpan, TextMods,
     ThemeColor,
 };
@@ -115,14 +115,14 @@ impl Screen for SplashScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::KeyMods;
+    use savvagent_plugin::KeyMods;
 
     #[tokio::test]
     async fn esc_emits_close_screen() {
         let mut s = SplashScreen::new();
         let effs = s
             .on_key(KeyEventPortable {
-                code: otto_plugin::KeyCodePortable::Esc,
+                code: savvagent_plugin::KeyCodePortable::Esc,
                 modifiers: KeyMods::default(),
             })
             .await
@@ -260,7 +260,7 @@ mod tests {
         let mut s = SplashScreen::new();
         let effs = s
             .on_key(KeyEventPortable {
-                code: otto_plugin::KeyCodePortable::Char('x'),
+                code: savvagent_plugin::KeyCodePortable::Char('x'),
                 modifiers: KeyMods::default(),
             })
             .await

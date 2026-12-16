@@ -20,7 +20,6 @@
 
 use std::time::Duration;
 
-use otto_host::{SandboxConfig, SandboxLoadStatus, SandboxMode};
 use ratatui::{
     Frame,
     layout::Rect,
@@ -28,23 +27,24 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Clear, Paragraph},
 };
+use savvagent_host::{SandboxConfig, SandboxLoadStatus, SandboxMode};
 
 /// How long the splash lingers before auto-dismissing.
 pub const SPLASH_DURATION: Duration = Duration::from_secs(3);
 
 const LOGO: &[&str] = &[
-    " ██████╗   ████████╗  ████████╗   ██████╗  ",
-    "██╔═══██╗  ╚══██╔══╝  ╚══██╔══╝  ██╔═══██╗ ",
-    "██║   ██║     ██║        ██║     ██║   ██║ ",
-    "██║   ██║     ██║        ██║     ██║   ██║ ",
-    "╚██████╔╝     ██║        ██║     ╚██████╔╝ ",
-    " ╚═════╝      ╚═╝        ╚═╝      ╚═════╝  ",
+    "███████╗ █████╗ ██╗   ██╗██╗   ██╗ █████╗  ██████╗ ███████╗███╗   ██╗████████╗",
+    "██╔════╝██╔══██╗██║   ██║██║   ██║██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝",
+    "███████╗███████║██║   ██║██║   ██║███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║   ",
+    "╚════██║██╔══██║╚██╗ ██╔╝╚██╗ ██╔╝██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║   ",
+    "███████║██║  ██║ ╚████╔╝  ╚████╔╝ ██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║   ",
+    "╚══════╝╚═╝  ╚═╝  ╚═══╝    ╚═══╝  ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝   ",
 ];
 
 const TAGLINE: &str = "the savvy MCP-native terminal coding agent";
 const HINT: &str = "press any key to continue";
 
-const LOGO_WIDTH: u16 = 43;
+const LOGO_WIDTH: u16 = 78;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SplashLineKind {
@@ -77,7 +77,7 @@ pub enum SandboxSplashState {
     OffExplicit,
     /// On-disk config failed to load. Shows a red line with the failure
     /// reason so the user knows their preferred state is *not* applied
-    /// and they should fix `~/.otto/sandbox.toml`.
+    /// and they should fix `~/.savvagent/sandbox.toml`.
     ParseError {
         /// Short human-readable detail (parser error or version mismatch).
         detail: String,

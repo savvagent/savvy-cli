@@ -21,24 +21,24 @@
 
 use std::path::Path;
 
-use otto_plugin::SystemPromptSegment;
-use otto_protocol::ToolDef;
+use savvagent_plugin::SystemPromptSegment;
+use savvagent_protocol::ToolDef;
 
 /// App-version label source. See [`crate::HostConfig::with_app_version`].
 ///
 /// `HostCrateFallback` is a unit variant — the actual fallback string
-/// is the `otto-host` crate's `CARGO_PKG_VERSION`, expanded at
+/// is the `savvagent-host` crate's `CARGO_PKG_VERSION`, expanded at
 /// render time inside this crate. Encoding the choice as a discriminant
 /// (rather than a payload) means no caller can accidentally render the
 /// fallback label with the wrong string.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AppVersion<'a> {
     /// Embedder-supplied label, e.g. the TUI binary's `CARGO_PKG_VERSION`.
-    /// Rendered as `Otto version: <version>`.
+    /// Rendered as `Savvagent version: <version>`.
     App(&'a str),
     /// No embedder version provided. The renderer fills in the
-    /// `otto-host` crate's `CARGO_PKG_VERSION` and labels the
-    /// line `Otto host crate version: <version>` to flag the
+    /// `savvagent-host` crate's `CARGO_PKG_VERSION` and labels the
+    /// line `Savvagent host crate version: <version>` to flag the
     /// distinction for library callers.
     HostCrateFallback,
 }
@@ -112,7 +112,7 @@ impl<'a> PromptEnv<'a> {
 }
 
 const IDENTITY: &str = "\
-You are Otto — an open-source terminal coding agent. You run \
+You are Savvagent — an open-source terminal coding agent. You run \
 locally as a Rust binary and talk to the user through a TUI in their \
 terminal. You orchestrate tool calls and provider completions over MCP.";
 
@@ -233,9 +233,12 @@ fn render_environment(out: &mut String, env: &PromptEnv<'_>) {
         if env.git_present { "yes" } else { "no" }
     ));
     let version_line = match &env.app_version {
-        AppVersion::App(v) => format!("- Otto version: {v}"),
+        AppVersion::App(v) => format!("- Savvagent version: {v}"),
         AppVersion::HostCrateFallback => {
-            format!("- Otto host crate version: {}", env!("CARGO_PKG_VERSION"))
+            format!(
+                "- Savvagent host crate version: {}",
+                env!("CARGO_PKG_VERSION")
+            )
         }
     };
     out.push_str(&version_line);
@@ -247,7 +250,7 @@ fn render_environment(out: &mut String, env: &PromptEnv<'_>) {
 /// by blank lines.
 ///
 /// The host uses this after composing the default prompt + project
-/// context (`OTTO.md`) and before sending the `system` field on a
+/// context (`SAVVAGENT.md`) and before sending the `system` field on a
 /// `CompleteRequest`. Per-slash suppression lists come from the
 /// invoked `SlashSpec::suppress_prompt_segments`.
 pub fn append_prompt_segments(
@@ -308,9 +311,9 @@ mod tests {
     }
 
     #[test]
-    fn build_contains_identity_otto_name() {
+    fn build_contains_identity_savvagent_name() {
         let s = build(&env(), &[]);
-        assert!(s.contains("You are Otto"), "{s}");
+        assert!(s.contains("You are Savvagent"), "{s}");
     }
 
     #[test]
@@ -527,7 +530,7 @@ mod tests {
         let mut e = env();
         e.app_version = AppVersion::App("1.2.3");
         let s = build(&e, &[]);
-        assert!(s.contains("Otto version: 1.2.3"), "{s}");
+        assert!(s.contains("Savvagent version: 1.2.3"), "{s}");
         assert!(!s.contains("host crate version"));
     }
 
@@ -537,9 +540,9 @@ mod tests {
         e.app_version = AppVersion::HostCrateFallback;
         let s = build(&e, &[]);
         // The label is what we pin; the version itself is whatever the
-        // otto-host crate's CARGO_PKG_VERSION expands to at compile
+        // savvagent-host crate's CARGO_PKG_VERSION expands to at compile
         // time. Asserting on the prefix avoids hardcoding the version.
-        assert!(s.contains("Otto host crate version:"), "{s}");
+        assert!(s.contains("Savvagent host crate version:"), "{s}");
     }
 
     #[test]

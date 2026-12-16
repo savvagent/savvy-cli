@@ -1,4 +1,4 @@
-package otto:plugin@0.1.0;
+package savvagent:plugin@0.1.0;
 
 // `plugin-static` world — stateless plugins: slash commands, hooks, themes,
 // keybindings, render-slots. The host imports `log` and `current-theme` so
@@ -21,7 +21,7 @@ world plugin-static {
     export handle-slash: func(name: string, args: list<string>)
         -> result<list<effect>, plugin-error>;
 
-    // Hook callback. `event-json` is a serialized `otto_plugin::Event`
+    // Hook callback. `event-json` is a serialized `savvagent_plugin::Event`
     // (one variant per `HookKind` declared in the manifest); we ship JSON
     // here so the host doesn't have to maintain a parallel WIT mirror for
     // every Event payload variant.

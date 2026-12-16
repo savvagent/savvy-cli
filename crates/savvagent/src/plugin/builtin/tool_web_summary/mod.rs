@@ -2,7 +2,7 @@
 //! `web_fetch` and `web_search`.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Manifest, Plugin, PluginId, PluginKind, StyledSpan, ThemeColor, ToolSummarySpec,
 };
 use tool_web::{FetchInput, FetchOutput, SearchInput, SearchOutput};

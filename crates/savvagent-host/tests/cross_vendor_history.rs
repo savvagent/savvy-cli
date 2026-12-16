@@ -21,7 +21,7 @@
 
 mod support;
 
-use otto_mcp::ProviderHandler;
+use savvagent_mcp::ProviderHandler;
 use support::{
     FakeState, anthropic_body_has_foreign_id, anthropic_success_response, build_request,
     gemini_body_has_resolved_function_name, gemini_success_response, history_with_foreign_id,
@@ -49,7 +49,7 @@ async fn anthropic_to_anthropic_control() {
         .expect("anthropic accepts anthropic-prefixed tool_use_id");
     assert!(matches!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn
+        savvagent_protocol::StopReason::EndTurn
     ));
 
     let body = state
@@ -78,7 +78,7 @@ async fn gemini_to_anthropic() {
         .expect("anthropic accepts gemini-prefixed tool_use_id");
     assert!(matches!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn
+        savvagent_protocol::StopReason::EndTurn
     ));
 
     let body = state
@@ -107,7 +107,7 @@ async fn openai_to_anthropic() {
         .expect("anthropic accepts openai-prefixed tool_use_id");
     assert!(matches!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn
+        savvagent_protocol::StopReason::EndTurn
     ));
 
     let body = state
@@ -139,7 +139,7 @@ async fn anthropic_to_gemini() {
         .expect("gemini accepts anthropic-prefixed tool_use_id in history");
     assert!(matches!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn
+        savvagent_protocol::StopReason::EndTurn
     ));
 
     let body = state
@@ -167,7 +167,7 @@ async fn gemini_to_gemini_control() {
         .expect("gemini accepts gemini-prefixed tool_use_id in history");
     assert!(matches!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn
+        savvagent_protocol::StopReason::EndTurn
     ));
 
     let body = state
@@ -195,7 +195,7 @@ async fn openai_to_gemini() {
         .expect("gemini accepts openai-prefixed tool_use_id in history");
     assert!(matches!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn
+        savvagent_protocol::StopReason::EndTurn
     ));
 
     let body = state
@@ -228,7 +228,7 @@ async fn anthropic_to_openai() {
         .expect("openai accepts anthropic-prefixed tool_use_id");
     assert!(matches!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn
+        savvagent_protocol::StopReason::EndTurn
     ));
 
     let body = state
@@ -257,7 +257,7 @@ async fn gemini_to_openai() {
         .expect("openai accepts gemini-prefixed tool_use_id");
     assert!(matches!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn
+        savvagent_protocol::StopReason::EndTurn
     ));
 
     let body = state
@@ -286,7 +286,7 @@ async fn openai_to_openai_control() {
         .expect("openai accepts openai-prefixed tool_use_id");
     assert!(matches!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn
+        savvagent_protocol::StopReason::EndTurn
     ));
 
     let body = state
@@ -307,13 +307,13 @@ async fn openai_to_openai_control() {
 // the operator has no credentials for.
 // ===========================================================================
 
-fn live_request_for(model: &str) -> otto_protocol::CompleteRequest {
+fn live_request_for(model: &str) -> savvagent_protocol::CompleteRequest {
     build_request(model, history_with_foreign_id("anthropic"))
 }
 
 /// Look up a live-vendor API key. Returns `Some(key)` if the primary or
 /// (optional) fallback env var is set; returns `None` only when
-/// `OTTO_ALLOW_MISSING_LIVE_KEYS=1` explicitly opts into the silent
+/// `SAVVAGENT_ALLOW_MISSING_LIVE_KEYS=1` explicitly opts into the silent
 /// skip. Panics otherwise — without that opt-out, a CI run that
 /// invokes `cargo test … -- --ignored` without exporting the right
 /// secrets would silently report PASS, masking a misconfiguration. The
@@ -329,20 +329,20 @@ fn require_live_key(primary: &str, fallback: Option<&str>) -> Option<String> {
             return Some(key);
         }
     }
-    if std::env::var("OTTO_ALLOW_MISSING_LIVE_KEYS").is_ok() {
-        eprintln!("{primary} not set; OTTO_ALLOW_MISSING_LIVE_KEYS active — skipping");
+    if std::env::var("SAVVAGENT_ALLOW_MISSING_LIVE_KEYS").is_ok() {
+        eprintln!("{primary} not set; SAVVAGENT_ALLOW_MISSING_LIVE_KEYS active — skipping");
         return None;
     }
     let fallback_note = fallback.map(|f| format!(" (or {f})")).unwrap_or_default();
     panic!(
-        "{primary}{fallback_note} not set, and OTTO_ALLOW_MISSING_LIVE_KEYS \
-         is unset. Export the key, or set OTTO_ALLOW_MISSING_LIVE_KEYS=1 \
+        "{primary}{fallback_note} not set, and SAVVAGENT_ALLOW_MISSING_LIVE_KEYS \
+         is unset. Export the key, or set SAVVAGENT_ALLOW_MISSING_LIVE_KEYS=1 \
          to allow silent skip (local-dev convenience)."
     );
 }
 
 #[tokio::test]
-#[ignore = "requires ANTHROPIC_API_KEY (or OTTO_ALLOW_MISSING_LIVE_KEYS=1 to skip silently); run with cargo test … -- --ignored"]
+#[ignore = "requires ANTHROPIC_API_KEY (or SAVVAGENT_ALLOW_MISSING_LIVE_KEYS=1 to skip silently); run with cargo test … -- --ignored"]
 async fn anthropic_to_anthropic_live() {
     let Some(key) = require_live_key("ANTHROPIC_API_KEY", None) else {
         return;
@@ -359,7 +359,7 @@ async fn anthropic_to_anthropic_live() {
 }
 
 #[tokio::test]
-#[ignore = "requires GEMINI_API_KEY (or GOOGLE_API_KEY, or OTTO_ALLOW_MISSING_LIVE_KEYS=1 to skip silently); run with cargo test … -- --ignored"]
+#[ignore = "requires GEMINI_API_KEY (or GOOGLE_API_KEY, or SAVVAGENT_ALLOW_MISSING_LIVE_KEYS=1 to skip silently); run with cargo test … -- --ignored"]
 async fn anthropic_to_gemini_live() {
     let Some(key) = require_live_key("GEMINI_API_KEY", Some("GOOGLE_API_KEY")) else {
         return;
@@ -376,7 +376,7 @@ async fn anthropic_to_gemini_live() {
 }
 
 #[tokio::test]
-#[ignore = "requires OPENAI_API_KEY (or OTTO_ALLOW_MISSING_LIVE_KEYS=1 to skip silently); run with cargo test … -- --ignored"]
+#[ignore = "requires OPENAI_API_KEY (or SAVVAGENT_ALLOW_MISSING_LIVE_KEYS=1 to skip silently); run with cargo test … -- --ignored"]
 async fn anthropic_to_openai_live() {
     let Some(key) = require_live_key("OPENAI_API_KEY", None) else {
         return;

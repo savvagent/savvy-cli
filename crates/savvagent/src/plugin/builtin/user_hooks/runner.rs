@@ -26,7 +26,7 @@ pub async fn run_one(
     let mut child = match Command::new("sh")
         .arg("-c")
         .arg(command)
-        .env("OTTO_PROJECT_DIR", project_root)
+        .env("SAVVAGENT_PROJECT_DIR", project_root)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -205,7 +205,7 @@ mod tests {
     async fn project_dir_env_is_set() {
         let (_d, _w, stdout, _stderr) = run_one(
             HookEvent::Stop,
-            r#"echo "$OTTO_PROJECT_DIR""#,
+            r#"echo "$SAVVAGENT_PROJECT_DIR""#,
             5,
             &payload(),
             &root(),

@@ -28,7 +28,6 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use async_trait::async_trait;
-use otto_protocol::ToolDef;
 use rmcp::{
     ClientHandler, RoleClient, ServiceExt,
     model::{CallToolRequestParams, ResourceUpdatedNotificationParam},
@@ -41,6 +40,7 @@ use rmcp::{
         },
     },
 };
+use savvagent_protocol::ToolDef;
 use serde_json::Value;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
@@ -126,7 +126,7 @@ impl<'a> BashNetContext<'a> {
 pub struct SubagentContext {
     /// Nesting depth. Parent's first `task` call → depth 1; that
     /// subagent's `task` call → depth 2; and so on. Capped at
-    /// `OTTO_AGENT_MAX_DEPTH` (default 3).
+    /// `SAVVAGENT_AGENT_MAX_DEPTH` (default 3).
     pub depth: u8,
     /// The agent name (slug) currently executing.
     pub agent_name: String,
@@ -309,7 +309,7 @@ pub struct ToolRegistry {
     /// `Effect::RegisterInProcessTool`. Looked up before the stdio
     /// children map.
     in_process: tokio::sync::RwLock<
-        std::collections::HashMap<String, otto_plugin::InProcessToolHandlerArc>,
+        std::collections::HashMap<String, savvagent_plugin::InProcessToolHandlerArc>,
     >,
     /// Tool definitions for in-process tools, exposed via [`Self::tool_defs`].
     in_process_defs: tokio::sync::RwLock<std::collections::HashMap<String, ToolDef>>,
@@ -434,8 +434,8 @@ impl ToolRegistry {
     /// then aggregate everything.
     ///
     /// `project_root` is forwarded to every spawned child via three parallel
-    /// env vars — `OTTO_TOOL_FS_ROOT`, `OTTO_TOOL_BASH_ROOT`, and
-    /// `OTTO_TOOL_GREP_ROOT` — so the bundled tool binaries confine
+    /// env vars — `SAVVAGENT_TOOL_FS_ROOT`, `SAVVAGENT_TOOL_BASH_ROOT`, and
+    /// `SAVVAGENT_TOOL_GREP_ROOT` — so the bundled tool binaries confine
     /// themselves to the host's project root by default. Setting all three
     /// on every tool is harmless: each tool reads only the var it cares about.
     ///
@@ -646,9 +646,9 @@ impl ToolRegistry {
                         let label = name.clone();
                         let mut cmd = tokio::process::Command::new(command);
                         cmd.args(args);
-                        cmd.env("OTTO_TOOL_FS_ROOT", project_root);
-                        cmd.env("OTTO_TOOL_BASH_ROOT", project_root);
-                        cmd.env("OTTO_TOOL_GREP_ROOT", project_root);
+                        cmd.env("SAVVAGENT_TOOL_FS_ROOT", project_root);
+                        cmd.env("SAVVAGENT_TOOL_BASH_ROOT", project_root);
+                        cmd.env("SAVVAGENT_TOOL_GREP_ROOT", project_root);
                         cmd.envs(env);
 
                         let wrapper = apply_sandbox(&mut cmd, command, project_root, sandbox);
@@ -994,7 +994,7 @@ impl ToolRegistry {
     pub async fn register_in_process_tool(
         &self,
         spec: ToolDef,
-        handler: otto_plugin::InProcessToolHandlerArc,
+        handler: savvagent_plugin::InProcessToolHandlerArc,
     ) {
         let name = spec.name.clone();
         let mut handlers = self.in_process.write().await;
@@ -1293,9 +1293,9 @@ fn build_bash_command(
 ) -> (tokio::process::Command, std::process::Stdio) {
     let mut cmd = tokio::process::Command::new(command);
     cmd.args(args);
-    cmd.env("OTTO_TOOL_FS_ROOT", project_root);
-    cmd.env("OTTO_TOOL_BASH_ROOT", project_root);
-    cmd.env("OTTO_TOOL_GREP_ROOT", project_root);
+    cmd.env("SAVVAGENT_TOOL_FS_ROOT", project_root);
+    cmd.env("SAVVAGENT_TOOL_BASH_ROOT", project_root);
+    cmd.env("SAVVAGENT_TOOL_GREP_ROOT", project_root);
     cmd.envs(env);
 
     // Clone the template and inject the per-spawn allow_net override. We
@@ -1365,7 +1365,7 @@ fn log_sandbox_wrapper(
 }
 
 /// Resolve the `Stdio` a tool subprocess's stderr should be redirected to: a
-/// per-tool append log file under `~/.otto/logs/tools/`. Falls back to
+/// per-tool append log file under `~/.savvagent/logs/tools/`. Falls back to
 /// `Stdio::null()` if the file can't be opened — the invariant is "never
 /// inherit the TUI's terminal", not "must log everything".
 fn redirect_tool_stderr(command: &Path) -> std::process::Stdio {
@@ -1385,7 +1385,7 @@ fn redirect_tool_stderr(command: &Path) -> std::process::Stdio {
 /// the `Command` inside `.spawn()`, discarding whatever the caller
 /// configured (confirmed against the pinned `rmcp` 1.6.0 source —
 /// `TokioChildProcessBuilder::spawn`'s `self.cmd.command_mut().stdin(..)
-/// .stdout(..).stderr(..)` call). Every otto stdio-tool spawn site must
+/// .stdout(..).stderr(..)` call). Every savvagent stdio-tool spawn site must
 /// therefore go through `TokioChildProcess::builder(cmd).stderr(stderr)
 /// .spawn()` — this is the one place that does it, so a future spawn site
 /// cannot silently regress back to inheriting the TUI's real terminal.
@@ -1429,8 +1429,8 @@ fn render_result_payload(result: &rmcp::model::CallToolResult) -> String {
 /// `mimeType: "text/html"` (rmcp 1.6.0 has no native html content type).
 pub(crate) fn tool_result_to_blocks(
     result: &rmcp::model::CallToolResult,
-) -> Vec<otto_protocol::ContentBlock> {
-    use otto_protocol::ContentBlock;
+) -> Vec<savvagent_protocol::ContentBlock> {
+    use savvagent_protocol::ContentBlock;
     let mut out = Vec::new();
     let mut text_buf = String::new();
 
@@ -1621,12 +1621,12 @@ pub(crate) struct ToolCallOutcome {
     /// leading `Text` block plus any `text/html` embedded resources as
     /// `Html` blocks. For error/transport paths this is a single `Text`
     /// block wrapping `payload`.
-    pub blocks: Vec<otto_protocol::ContentBlock>,
+    pub blocks: Vec<savvagent_protocol::ContentBlock>,
 }
 
 impl ToolCallOutcome {
     pub(crate) fn success(payload: String) -> Self {
-        let blocks = vec![otto_protocol::ContentBlock::Text {
+        let blocks = vec![savvagent_protocol::ContentBlock::Text {
             text: payload.clone(),
         }];
         Self {
@@ -1636,7 +1636,7 @@ impl ToolCallOutcome {
         }
     }
     pub(crate) fn error(payload: String) -> Self {
-        let blocks = vec![otto_protocol::ContentBlock::Text {
+        let blocks = vec![savvagent_protocol::ContentBlock::Text {
             text: payload.clone(),
         }];
         Self {
@@ -2067,8 +2067,8 @@ mod tool_call_outcome_tests {
 
     #[test]
     fn html_resource_becomes_html_block() {
-        use otto_protocol::ContentBlock;
         use rmcp::model::{Content, ResourceContents};
+        use savvagent_protocol::ContentBlock;
 
         let html_resource = Content::resource(ResourceContents::TextResourceContents {
             uri: "canvas://x".into(),
@@ -2094,8 +2094,8 @@ mod tool_call_outcome_tests {
 
     #[test]
     fn text_only_result_produces_single_text_block() {
-        use otto_protocol::ContentBlock;
         use rmcp::model::Content;
+        use savvagent_protocol::ContentBlock;
         let result = CallToolResult::success(vec![Content::text("plain".to_string())]);
         let blocks = tool_result_to_blocks(&result);
         assert_eq!(blocks.len(), 1);
@@ -2118,7 +2118,7 @@ mod tool_call_outcome_tests {
         assert!(
             blocks
                 .iter()
-                .all(|b| !matches!(b, otto_protocol::ContentBlock::Html { .. }))
+                .all(|b| !matches!(b, savvagent_protocol::ContentBlock::Html { .. }))
         );
     }
 }
@@ -2270,7 +2270,7 @@ mod connect_tests {
             },
             ToolEndpoint::Stdio {
                 name: "bogus".into(),
-                command: PathBuf::from("definitely-not-a-real-otto-tool"),
+                command: PathBuf::from("definitely-not-a-real-savvagent-tool"),
                 args: Vec::new(),
                 env: HashMap::new(),
             },
@@ -2566,7 +2566,7 @@ mod tests {
     #[tokio::test]
     async fn registry_routes_in_process_tool() {
         use async_trait::async_trait;
-        use otto_plugin::{InProcessToolHandler, InProcessToolHandlerArc};
+        use savvagent_plugin::{InProcessToolHandler, InProcessToolHandlerArc};
         use serde_json::{Value, json};
         use std::any::Any;
         use std::sync::Arc;
@@ -2643,7 +2643,7 @@ mod tests {
     /// regression test above: `TokioChildProcess::new(cmd)` (rmcp's plain
     /// convenience constructor) silently re-applies `Stdio::inherit()` for
     /// stderr at spawn time, discarding whatever the caller configured —
-    /// this is the exact root cause of `savvagent/otto#146`.
+    /// this is the exact root cause of `savvagent/savvy-cli#146`.
     /// `spawn_tool_transport` is the only sanctioned way to construct a
     /// `TokioChildProcess` in this file. A dynamic test alone only proves
     /// the helper itself is correct; it can't catch a *new* call site

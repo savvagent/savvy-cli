@@ -28,8 +28,8 @@
 
 use tokio::sync::mpsc;
 
-use crate::provider_world::otto::plugin::spp as wit;
-use otto_protocol::StreamEvent;
+use crate::provider_world::savvagent::plugin::spp as wit;
+use savvagent_protocol::StreamEvent;
 
 /// Per-store progress state. Carries the optional channel forward to
 /// the host's stream collector.
@@ -82,7 +82,7 @@ impl ProgressState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_protocol::StreamEvent;
+    use savvagent_protocol::StreamEvent;
 
     #[tokio::test]
     async fn disabled_drops_event_silently() {

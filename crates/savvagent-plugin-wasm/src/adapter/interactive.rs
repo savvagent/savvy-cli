@@ -50,8 +50,8 @@ use tokio::sync::Mutex as TokioMutex;
 use wasmtime::Store;
 use wasmtime::component::{Component, HasSelf, Linker, ResourceAny};
 
-use otto_plugin::manifest::Manifest;
-use otto_plugin::{
+use savvagent_plugin::manifest::Manifest;
+use savvagent_plugin::{
     Effect, HostEvent, KeyCodePortable, KeyEventPortable, KeyMods, Plugin, PluginError, Region,
     Screen, ScreenArgs, StyledLine, ThemeEntry,
 };
@@ -65,7 +65,7 @@ use crate::error::WasmPluginError;
 use crate::host_imports::{log as log_host, theme};
 use crate::interactive_world::{
     self, PluginInteractive, PluginInteractiveImports, PluginInteractivePre,
-    otto::plugin::types as wit,
+    savvagent::plugin::types as wit,
 };
 use crate::manifest::PluginManifest as DiskManifest;
 use crate::strikes::{StrikeCounter, StrikeOutcome};
@@ -103,7 +103,7 @@ impl PluginInteractiveImports for InteractiveHostState {
 // interface, the host doesn't need any per-resource impl — wasmtime
 // reaps the export-side resource when the guest's wasm `drop` runs and
 // our `WasmScreen` drops its `ResourceAny`.
-impl interactive_world::otto::plugin::types::Host for InteractiveHostState {}
+impl interactive_world::savvagent::plugin::types::Host for InteractiveHostState {}
 
 /// Adapter that wraps a `plugin-interactive` wasm component as a
 /// `Box<dyn Plugin>`.
@@ -430,7 +430,7 @@ impl WasmScreen {
         // trait-surface ScreenArgs is `#[non_exhaustive]` and not
         // `Serialize`; we hand-roll a stable shape per variant.
         let invocation_json = screen_args_to_json(&args);
-        let wit_args = interactive_world::exports::otto::plugin::screens::ScreenArgs {
+        let wit_args = interactive_world::exports::savvagent::plugin::screens::ScreenArgs {
             invocation_json,
             // Real terminal geometry is unknown at create-screen time;
             // we hand the guest a sentinel pair and let it call
@@ -440,7 +440,7 @@ impl WasmScreen {
         };
 
         let create_result = instance
-            .otto_plugin_screens()
+            .savvagent_plugin_screens()
             .call_create_screen(&mut store, id, &wit_args)
             .await
             .map_err(|e| PluginError::Internal(format!("wasm trap in create_screen: {e}")))?;
@@ -557,7 +557,7 @@ impl Screen for WasmScreen {
             } = &mut *inner;
             store.set_epoch_deadline(self.deadline_ticks);
             let call_result = instance
-                .otto_plugin_screens()
+                .savvagent_plugin_screens()
                 .screen_instance()
                 .call_on_key(&mut *store, *handle, &wit_key)
                 .await;
@@ -613,7 +613,7 @@ impl Screen for WasmScreen {
             } = &mut *inner;
             store.set_epoch_deadline(self.deadline_ticks);
             let call_result = instance
-                .otto_plugin_screens()
+                .savvagent_plugin_screens()
                 .screen_instance()
                 .call_on_event(&mut *store, *handle, &event_json)
                 .await;
@@ -663,13 +663,13 @@ async fn refresh_cache(inner: &mut WasmScreenInner) -> Result<CachedRender, Plug
         last_region,
     } = inner;
     let lines = instance
-        .otto_plugin_screens()
+        .savvagent_plugin_screens()
         .screen_instance()
         .call_render(&mut *store, *handle, *last_region)
         .await
         .map_err(|e| PluginError::Internal(format!("wasm trap in render: {e}")))?;
     let tips = instance
-        .otto_plugin_screens()
+        .savvagent_plugin_screens()
         .screen_instance()
         .call_tips(&mut *store, *handle)
         .await
@@ -844,7 +844,7 @@ fn host_event_to_json(event: &HostEvent) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::{KeyCodePortable, KeyMods};
+    use savvagent_plugin::{KeyCodePortable, KeyMods};
 
     #[test]
     fn key_event_to_wit_round_trips_char_and_modifiers() {
@@ -908,7 +908,7 @@ mod tests {
 
     #[test]
     fn host_event_to_json_emits_kind_for_every_variant() {
-        use otto_plugin::ProviderId;
+        use savvagent_plugin::ProviderId;
         let pid = ProviderId::new("anthropic").unwrap();
         let cases = vec![
             HostEvent::HostStarting,

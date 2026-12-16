@@ -30,7 +30,7 @@ use blitz_traits::events::{
     BlitzPointerEvent, BlitzPointerId, MouseEventButton, MouseEventButtons, PointerCoords,
     PointerDetails, UiEvent,
 };
-use otto_plugin::{InputEvent, MouseButton, MouseEventKind, MouseEventPortable};
+use savvagent_plugin::{InputEvent, MouseButton, MouseEventKind, MouseEventPortable};
 
 /// Outcome of raw dispatch: which node the event landed on (if any) and
 /// whether the DOM was marked dirty by Blitz.
@@ -165,7 +165,7 @@ mod tests {
     use blitz_dom::{DocumentConfig, StyleThreading};
     use blitz_html::HtmlDocument;
     use blitz_traits::shell::{ColorScheme, Viewport};
-    use otto_plugin::{KeyMods, MouseButton, MouseEventKind, MouseEventPortable};
+    use savvagent_plugin::{KeyMods, MouseButton, MouseEventKind, MouseEventPortable};
 
     fn doc() -> HtmlDocument {
         HtmlDocument::from_html(
@@ -263,7 +263,7 @@ mod tests {
 
     #[test]
     fn key_and_focus_events_are_noop() {
-        use otto_plugin::FocusKind;
+        use savvagent_plugin::FocusKind;
         let mut d = doc();
         {
             let base: &mut BaseDocument = d.as_mut();
@@ -295,9 +295,9 @@ mod tests {
         let lnk_id = find_node_by_tag(base, "a").expect("a element present");
         let effect = crate::interceptor::intercept(base, Some(lnk_id));
         match effect {
-            Some(otto_plugin::Effect::OpenUrl { url, target }) => {
+            Some(savvagent_plugin::Effect::OpenUrl { url, target }) => {
                 assert_eq!(url, "https://example.com");
-                assert_eq!(target, otto_plugin::UrlTarget::SystemBrowser);
+                assert_eq!(target, savvagent_plugin::UrlTarget::SystemBrowser);
             }
             other => panic!("expected OpenUrl, got {other:?}"),
         }

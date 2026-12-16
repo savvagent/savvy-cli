@@ -9,7 +9,7 @@ pub mod builtin;
 #[allow(dead_code)]
 pub mod widgets;
 
-/// Conversion helpers between `otto-plugin` types and ratatui types.
+/// Conversion helpers between `savvagent-plugin` types and ratatui types.
 pub mod convert;
 
 /// In-memory registry of constructed plugin instances and their enabled-set.
@@ -32,7 +32,7 @@ pub mod tool_summaries;
 #[allow(dead_code)]
 pub mod slash;
 
-/// Keybinding routing: resolves a portable key event to its [`otto_plugin::BoundAction`]
+/// Keybinding routing: resolves a portable key event to its [`savvagent_plugin::BoundAction`]
 /// using scope precedence `OnScreen` > `OnHome` > `Global`.
 #[allow(dead_code)]
 pub mod keybindings;
@@ -49,10 +49,10 @@ pub mod screen_stack;
 #[allow(dead_code)]
 pub mod effects;
 
-/// Sequential awaited dispatch of [`otto_plugin::HostEvent`]s to subscribed
+/// Sequential awaited dispatch of [`savvagent_plugin::HostEvent`]s to subscribed
 /// plugins. The TUI event loop and `effects::dispatch_host_event` both go
 /// through this to fan out a single event to every plugin that subscribed
-/// to its [`otto_plugin::HookKind`].
+/// to its [`savvagent_plugin::HookKind`].
 pub mod hooks;
 
 /// Re-export so callers don't have to reach into the registry submodule
@@ -60,7 +60,7 @@ pub mod hooks;
 pub(crate) use registry::BuiltinSet;
 
 /// External (wasm) plugin discovery + adapter wrapping. Owned by the
-/// `otto-plugin-wasm` crate; the otto crate composes built-ins
+/// `savvagent-plugin-wasm` crate; the savvagent crate composes built-ins
 /// and externals together via [`register_builtins_with_external`].
 mod external;
 pub(crate) use external::register_builtins_with_external;
@@ -94,7 +94,7 @@ pub(crate) fn register_builtins(
     project_root: std::path::PathBuf,
     transcript_path: std::sync::Arc<tokio::sync::RwLock<std::path::PathBuf>>,
     mcp_manager_seed: crate::McpManagerSeed,
-    mcp_statuses: Vec<otto_host::ToolServerStatus>,
+    mcp_statuses: Vec<savvagent_host::ToolServerStatus>,
 ) -> BuiltinSet {
     use builtin::provider_common::ProviderEntry;
 
@@ -107,7 +107,7 @@ pub(crate) fn register_builtins(
         ProviderEntry::new(builtin::provider_grok::ProviderGrokPlugin::new()),
     ];
 
-    let plugins: Vec<Box<dyn otto_plugin::Plugin>> = vec![
+    let plugins: Vec<Box<dyn savvagent_plugin::Plugin>> = vec![
         Box::new(builtin::changelog::ChangelogPlugin::new()),
         Box::new(builtin::clear::ClearPlugin::new()),
         Box::new(builtin::command_palette::CommandPalettePlugin::new()),
@@ -175,7 +175,7 @@ pub(crate) fn register_builtins(
 mod tests {
     use super::*;
     use crate::plugin::registry::PluginRegistry;
-    use otto_plugin::PluginId;
+    use savvagent_plugin::PluginId;
 
     /// Reproduce the exact runtime canvas-renderer resolution path:
     /// full builtin set → registry → indexes → `content_renderer_for("html")`
@@ -211,7 +211,7 @@ mod tests {
         assert_eq!(pid.as_str(), "internal:html-canvas");
         let handle = registry.get(&pid).expect("plugin must be in registry");
         let guard = handle.lock().await;
-        let r = guard.create_renderer("html", otto_plugin::ContentBlockId(0), "<p>x</p>");
+        let r = guard.create_renderer("html", savvagent_plugin::ContentBlockId(0), "<p>x</p>");
         assert!(
             r.is_ok(),
             "registry-resolved plugin must create an html renderer, got {:?}",

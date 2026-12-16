@@ -2,9 +2,9 @@
 //! into a per-event index keyed by `HookEvent`.
 //!
 //! Precedence order (sequential execution within an event respects this):
-//! 1. `<project>/.otto/settings.json`
+//! 1. `<project>/.savvagent/settings.json`
 //! 2. `<project>/.claude/settings.json`
-//! 3. `~/.otto/settings.json`
+//! 3. `~/.savvagent/settings.json`
 //! 4. `~/.claude/settings.json`
 
 use std::collections::BTreeMap;
@@ -60,9 +60,9 @@ pub struct HooksIndex {
 /// index. Missing files are silently ignored; malformed files warn-log.
 pub fn walk_all(project_root: &Path, home: &Path) -> HooksIndex {
     let paths: [PathBuf; 4] = [
-        project_root.join(".otto").join("settings.json"),
+        project_root.join(".savvagent").join("settings.json"),
         project_root.join(".claude").join("settings.json"),
-        home.join(".otto").join("settings.json"),
+        home.join(".savvagent").join("settings.json"),
         home.join(".claude").join("settings.json"),
     ];
     let mut index = HooksIndex::default();
@@ -166,7 +166,7 @@ mod tests {
         let proj = TempDir::new().unwrap();
         let home = TempDir::new().unwrap();
         write(
-            &proj.path().join(".otto"),
+            &proj.path().join(".savvagent"),
             "settings.json",
             r#"{ "hooks": { "Stop": [ { "hooks": [ { "command": "A" } ] } ] } }"#,
         );
@@ -176,7 +176,7 @@ mod tests {
             r#"{ "hooks": { "Stop": [ { "hooks": [ { "command": "B" } ] } ] } }"#,
         );
         write(
-            &home.path().join(".otto"),
+            &home.path().join(".savvagent"),
             "settings.json",
             r#"{ "hooks": { "Stop": [ { "hooks": [ { "command": "C" } ] } ] } }"#,
         );
@@ -199,9 +199,9 @@ mod tests {
     fn malformed_json_warns_other_files_load() {
         let proj = TempDir::new().unwrap();
         let home = TempDir::new().unwrap();
-        write(&proj.path().join(".otto"), "settings.json", "{ broken");
+        write(&proj.path().join(".savvagent"), "settings.json", "{ broken");
         write(
-            &home.path().join(".otto"),
+            &home.path().join(".savvagent"),
             "settings.json",
             r#"{ "hooks": { "Stop": [ { "hooks": [ { "command": "ok" } ] } ] } }"#,
         );
@@ -218,7 +218,7 @@ mod tests {
         let proj = TempDir::new().unwrap();
         let home = TempDir::new().unwrap();
         write(
-            &proj.path().join(".otto"),
+            &proj.path().join(".savvagent"),
             "settings.json",
             r#"{ "hooks": { "Notification": [ { "hooks": [ { "command": "x" } ] } ], "Stop": [ { "hooks": [ { "command": "y" } ] } ] } }"#,
         );
@@ -235,7 +235,7 @@ mod tests {
         let proj = TempDir::new().unwrap();
         let home = TempDir::new().unwrap();
         write(
-            &proj.path().join(".otto"),
+            &proj.path().join(".savvagent"),
             "settings.json",
             r#"{ "hooks": { "SubagentStop": [ { "hooks": [ { "command": "z" } ] } ] } }"#,
         );
@@ -254,7 +254,7 @@ mod tests {
         let proj = TempDir::new().unwrap();
         let home = TempDir::new().unwrap();
         write(
-            &proj.path().join(".otto"),
+            &proj.path().join(".savvagent"),
             "settings.json",
             r#"{ "hooks": { "PreToolUse": [ { "matcher": "[bad", "hooks": [ { "command": "x" } ] }, { "matcher": "*", "hooks": [ { "command": "y" } ] } ] } }"#,
         );
@@ -272,7 +272,7 @@ mod tests {
         let proj = TempDir::new().unwrap();
         let home = TempDir::new().unwrap();
         write(
-            &proj.path().join(".otto"),
+            &proj.path().join(".savvagent"),
             "settings.json",
             r#"{ "hooks": { "Stop": [ { "hooks": [ { "type": "webhook", "command": "x" }, { "command": "y" } ] } ] } }"#,
         );

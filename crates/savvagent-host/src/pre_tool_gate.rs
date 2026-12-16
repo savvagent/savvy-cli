@@ -1,7 +1,7 @@
-//! `PreToolUseGate` — otto-internal trait for gating tool dispatch.
+//! `PreToolUseGate` — savvagent-internal trait for gating tool dispatch.
 //!
 //! This is NOT part of the WIT-portable plugin surface; it lives in
-//! `otto-host` and is consulted by the `Host` before
+//! `savvagent-host` and is consulted by the `Host` before
 //! `ToolRegistry::call_with_bash_net_override`. The user-hooks plugin
 //! implements it; future hooks (e.g. subagent-level gates) may too.
 

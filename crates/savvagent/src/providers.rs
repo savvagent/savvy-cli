@@ -159,7 +159,7 @@ fn matches_case_insensitive_subsequence(haystack: &str, needle: &str) -> bool {
 /// `ProviderSpec`'s `id`/`display_name`/`api_key_env`/`default_model`
 /// fields are `&'static str`; the caller is responsible for leaking the
 /// underlying `String`s into 'static storage before constructing the
-/// spec. The otto crate's bootstrap path does this with
+/// spec. The savvagent crate's bootstrap path does this with
 /// `String::leak` once per plugin.
 ///
 /// Subsequent calls (e.g. a second bootstrap path in tests) are silently
@@ -201,7 +201,7 @@ pub fn effective_providers() -> Vec<&'static ProviderSpec> {
 /// redirection, `routing.toml`) can select a different pool entry than the
 /// active one for a given turn.
 pub(crate) fn turn_auth_hint(
-    routed_provider_id: Option<&otto_protocol::ProviderId>,
+    routed_provider_id: Option<&savvagent_protocol::ProviderId>,
     provider_display_name: &str,
 ) -> Option<String> {
     let id = routed_provider_id?;
@@ -261,8 +261,8 @@ mod tests {
     fn turn_auth_hint_only_for_known_keyed_providers() {
         rust_i18n::set_locale("en");
 
-        let gemini_id = otto_protocol::ProviderId::new("gemini").expect("valid provider id");
-        let local_id = otto_protocol::ProviderId::new("local").expect("valid provider id");
+        let gemini_id = savvagent_protocol::ProviderId::new("gemini").expect("valid provider id");
+        let local_id = savvagent_protocol::ProviderId::new("local").expect("valid provider id");
 
         let gemini_hint = turn_auth_hint(Some(&gemini_id), "Gemini");
         assert!(gemini_hint.is_some());

@@ -17,11 +17,11 @@
 
 use std::sync::Arc;
 
-use otto_mcp::ProviderClient;
-use otto_plugin_wasm::adapter::WasmProviderClient;
-use otto_plugin_wasm::adapter::provider::CountTokensRequest;
-use otto_plugin_wasm::manifest::PluginManifest;
-use otto_protocol::{CompleteRequest, ContentBlock, Message, Role, StreamEvent};
+use savvagent_mcp::ProviderClient;
+use savvagent_plugin_wasm::adapter::WasmProviderClient;
+use savvagent_plugin_wasm::adapter::provider::CountTokensRequest;
+use savvagent_plugin_wasm::manifest::PluginManifest;
+use savvagent_protocol::{CompleteRequest, ContentBlock, Message, Role, StreamEvent};
 use tokio::sync::mpsc;
 
 const PLUGIN_TOML: &str = r#"
@@ -30,7 +30,7 @@ id = "fixture.provider"
 name = "fixture-provider"
 version = "0.1.0"
 world = "plugin-provider"
-otto = "^0.18"
+savvagent = "^0.18"
 
 [exports]
 provider-id = "fixture"
@@ -122,7 +122,7 @@ async fn provider_complete_emits_event_and_returns_response() {
     }
     assert_eq!(
         resp.stop_reason,
-        otto_protocol::StopReason::EndTurn,
+        savvagent_protocol::StopReason::EndTurn,
         "fixture returns end_turn"
     );
 
@@ -131,7 +131,7 @@ async fn provider_complete_emits_event_and_returns_response() {
     match evt {
         StreamEvent::ContentBlockDelta {
             index,
-            delta: otto_protocol::BlockDelta::TextDelta { text },
+            delta: savvagent_protocol::BlockDelta::TextDelta { text },
         } => {
             assert_eq!(index, 0);
             assert_eq!(text, "hi");

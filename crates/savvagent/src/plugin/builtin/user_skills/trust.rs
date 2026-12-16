@@ -8,7 +8,7 @@
 //! reuses A's decision store — not the on-disk file directly, but the
 //! same live, shared, in-memory `TrustMap` that
 //! `internal:user-slash-commands` reads and writes (see that plugin's
-//! `mod.rs`), which is what the disk file (`~/.otto/trusted-projects.json`)
+//! `mod.rs`), which is what the disk file (`~/.savvagent/trusted-projects.json`)
 //! seeds at startup and `TrustLevel::Always` decisions are persisted back
 //! to. Reading the shared map instead of re-reading the disk file on every
 //! call is what lets a `TrustLevel::SessionTextOnly` decision (deliberately
@@ -47,7 +47,7 @@ pub enum SkillTrust {
 ///
 /// `trust_levels` is the same shared, live `TrustMap`
 /// `internal:user-slash-commands` reads and writes — seeded from
-/// `~/.otto/trusted-projects.json` at startup and kept current by
+/// `~/.savvagent/trusted-projects.json` at startup and kept current by
 /// `Effect::SetTrustLevel`'s handler for both `TrustLevel::Always`
 /// (persisted) and `TrustLevel::SessionTextOnly` (session-only). Reading
 /// it directly, instead of re-reading the disk file on every call, is
@@ -63,14 +63,14 @@ pub async fn evaluate(
     }
 
     match spec.scope {
-        SkillScope::UserOtto | SkillScope::UserClaude | SkillScope::Plugin(_) => {
+        SkillScope::UserSavvagent | SkillScope::UserClaude | SkillScope::Plugin(_) => {
             return SkillTrust::Allowed;
         }
         // `.github/` is project scope like the other two: the skill and
         // its bundled scripts arrived with the checkout, which is exactly
         // the exposure this gate exists for. Where the repo chose to put
         // it changes nothing about who wrote it.
-        SkillScope::ProjectOtto | SkillScope::ProjectClaude | SkillScope::ProjectGithub => {}
+        SkillScope::ProjectSavvagent | SkillScope::ProjectClaude | SkillScope::ProjectGithub => {}
     }
 
     let map = trust_levels.read().await;
@@ -137,10 +137,10 @@ mod tests {
         let project = PathBuf::from("/some/project");
         let trust = empty_trust();
         for scope in [
-            SkillScope::ProjectOtto,
+            SkillScope::ProjectSavvagent,
             SkillScope::ProjectClaude,
             SkillScope::ProjectGithub,
-            SkillScope::UserOtto,
+            SkillScope::UserSavvagent,
             SkillScope::UserClaude,
         ] {
             assert_eq!(
@@ -151,7 +151,7 @@ mod tests {
     }
 
     /// A `.github/skills/` skill shipping runnable files is gated the
-    /// same as `.otto/` and `.claude/` — it came with the repository.
+    /// same as `.savvagent/` and `.claude/` — it came with the repository.
     #[tokio::test]
     async fn github_scope_skill_with_scripts_needs_consent() {
         let project = PathBuf::from("/some/project");
@@ -169,7 +169,7 @@ mod tests {
         let project = PathBuf::from("/some/project");
         let trust = empty_trust();
         assert_eq!(
-            evaluate(&spec(SkillScope::UserOtto, true), &project, &trust).await,
+            evaluate(&spec(SkillScope::UserSavvagent, true), &project, &trust).await,
             SkillTrust::Allowed
         );
         assert_eq!(
@@ -182,7 +182,7 @@ mod tests {
     async fn untrusted_project_skill_with_scripts_needs_consent() {
         let project = PathBuf::from("/some/project");
         let trust = empty_trust();
-        match evaluate(&spec(SkillScope::ProjectOtto, true), &project, &trust).await {
+        match evaluate(&spec(SkillScope::ProjectSavvagent, true), &project, &trust).await {
             SkillTrust::NeedsConsent { project: p } => assert!(p.contains("some/project")),
             other => panic!("expected NeedsConsent, got {other:?}"),
         }
@@ -194,7 +194,7 @@ mod tests {
         let trust = trust_map_with(&project, TrustLevel::Always);
 
         assert_eq!(
-            evaluate(&spec(SkillScope::ProjectOtto, true), &project, &trust).await,
+            evaluate(&spec(SkillScope::ProjectSavvagent, true), &project, &trust).await,
             SkillTrust::Allowed
         );
     }
@@ -203,7 +203,7 @@ mod tests {
     /// "session-text-only" in the trust modal must be honored on the
     /// very next `evaluate()` call for the same project — without
     /// anything being written to disk. Before the fix, `evaluate` read
-    /// `~/.otto/trusted-projects.json` fresh on every call, which never
+    /// `~/.savvagent/trusted-projects.json` fresh on every call, which never
     /// sees a `SessionTextOnly` decision (deliberately never persisted),
     /// so the trust modal reopened every time.
     #[tokio::test]
@@ -213,7 +213,7 @@ mod tests {
 
         // First call: no decision yet, gated.
         assert!(matches!(
-            evaluate(&spec(SkillScope::ProjectOtto, true), &project, &trust).await,
+            evaluate(&spec(SkillScope::ProjectSavvagent, true), &project, &trust).await,
             SkillTrust::NeedsConsent { .. }
         ));
 
@@ -227,7 +227,7 @@ mod tests {
 
         // Second call, same session: must now be allowed.
         assert_eq!(
-            evaluate(&spec(SkillScope::ProjectOtto, true), &project, &trust).await,
+            evaluate(&spec(SkillScope::ProjectSavvagent, true), &project, &trust).await,
             SkillTrust::Allowed
         );
     }
@@ -239,7 +239,7 @@ mod tests {
         let trust = trust_map_with(&trusted, TrustLevel::Always);
 
         assert!(matches!(
-            evaluate(&spec(SkillScope::ProjectOtto, true), &other, &trust).await,
+            evaluate(&spec(SkillScope::ProjectSavvagent, true), &other, &trust).await,
             SkillTrust::NeedsConsent { .. }
         ));
     }

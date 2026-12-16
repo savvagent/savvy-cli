@@ -1,6 +1,6 @@
 //! Project-level context.
 //!
-//! `OTTO.md` carries optional YAML front-matter delimited by `---`
+//! `SAVVAGENT.md` carries optional YAML front-matter delimited by `---`
 //! lines. The body (whatever follows the closing delimiter, or the whole
 //! file if no front-matter is present) gets injected into the system
 //! prompt. The front-matter feeds [`crate::permissions::PermissionPolicy`]
@@ -14,9 +14,9 @@ use crate::permissions::FrontMatterPermissions;
 
 /// File the host looks for at the project root for project-specific
 /// instructions (analogous to OpenCode's `AGENTS.md`).
-pub const PROJECT_CONTEXT_FILE: &str = "OTTO.md";
+pub const PROJECT_CONTEXT_FILE: &str = "SAVVAGENT.md";
 
-/// Result of [`parse_otto_md`]: a possibly-empty body plus whatever
+/// Result of [`parse_savvagent_md`]: a possibly-empty body plus whatever
 /// permissions section was parsed from the front-matter. Both fields are
 /// safely defaulted on missing file or malformed front-matter — callers
 /// don't need to distinguish "no front-matter" from "front-matter parse
@@ -30,10 +30,10 @@ pub struct ParsedProjectContext {
     pub permissions: FrontMatterPermissions,
 }
 
-/// Read `OTTO.md` (if present) and split into body + front-matter.
+/// Read `SAVVAGENT.md` (if present) and split into body + front-matter.
 /// Falls back silently to defaults on missing file, malformed
 /// front-matter, or unknown YAML schema.
-pub fn parse_otto_md(project_root: &Path) -> ParsedProjectContext {
+pub fn parse_savvagent_md(project_root: &Path) -> ParsedProjectContext {
     let Ok(text) = std::fs::read_to_string(project_root.join(PROJECT_CONTEXT_FILE)) else {
         return ParsedProjectContext::default();
     };
@@ -93,7 +93,7 @@ fn split_front_matter(text: &str) -> Option<(&str, &str)> {
 }
 
 /// Stitch up to three named layers (default prompt, embedder override,
-/// `OTTO.md` body) into one system-prompt string. Each present
+/// `SAVVAGENT.md` body) into one system-prompt string. Each present
 /// layer is wrapped with a Markdown H1 heading and separated by blank
 /// lines. Layers that are `None`, empty after trim, or whitespace-only
 /// after trim are skipped — no heading, no separator emitted for them.
@@ -101,7 +101,7 @@ fn split_front_matter(text: &str) -> Option<(&str, &str)> {
 ///
 /// Non-empty layers are rendered as-is — `trim()` is consulted only
 /// for the emptiness gate. This preserves intentional whitespace in
-/// project guidance (e.g. a `OTTO.md` opening with a code fence
+/// project guidance (e.g. a `SAVVAGENT.md` opening with a code fence
 /// or indentation).
 ///
 /// Ordering is fixed: default → override → body. LLMs weight later
@@ -114,7 +114,7 @@ pub fn layered_prompt(
 ) -> Option<String> {
     let body_heading = format!("Project context (from {PROJECT_CONTEXT_FILE})");
     let layers: [(&str, Option<&str>); 3] = [
-        ("Otto default prompt", default),
+        ("Savvagent default prompt", default),
         ("Host override", override_prompt),
         (body_heading.as_str(), project_body),
     ];
@@ -195,9 +195,9 @@ mod tests {
     #[test]
     fn layered_all_three_renders_three_sections() {
         let s = layered_prompt(Some("DEFAULT"), Some("OVERRIDE"), Some("BODY")).unwrap();
-        assert!(s.contains("# Otto default prompt\n\nDEFAULT"));
+        assert!(s.contains("# Savvagent default prompt\n\nDEFAULT"));
         assert!(s.contains("# Host override\n\nOVERRIDE"));
-        assert!(s.contains("# Project context (from OTTO.md)\n\nBODY"));
+        assert!(s.contains("# Project context (from SAVVAGENT.md)\n\nBODY"));
         let i_default = s.find("DEFAULT").unwrap();
         let i_override = s.find("OVERRIDE").unwrap();
         let i_body = s.find("BODY").unwrap();
@@ -207,7 +207,7 @@ mod tests {
     #[test]
     fn layered_default_only() {
         let s = layered_prompt(Some("D"), None, None).unwrap();
-        assert!(s.starts_with("# Otto default prompt"));
+        assert!(s.starts_with("# Savvagent default prompt"));
         assert!(s.contains("D"));
         assert!(!s.contains("# Host override"));
         assert!(!s.contains("# Project context"));
@@ -223,7 +223,7 @@ mod tests {
     #[test]
     fn layered_body_only() {
         let s = layered_prompt(None, None, Some("B")).unwrap();
-        assert!(s.starts_with("# Project context (from OTTO.md)"));
+        assert!(s.starts_with("# Project context (from SAVVAGENT.md)"));
         assert!(s.contains("B"));
     }
 
@@ -236,9 +236,9 @@ mod tests {
     fn layered_sections_use_h1_headings() {
         let s = layered_prompt(Some("a"), Some("b"), Some("c")).unwrap();
         for h in &[
-            "# Otto default prompt",
+            "# Savvagent default prompt",
             "# Host override",
-            "# Project context (from OTTO.md)",
+            "# Project context (from SAVVAGENT.md)",
         ] {
             assert!(s.contains(h), "missing heading {h} in:\n{s}");
         }
@@ -253,7 +253,7 @@ mod tests {
         );
         let s = layered_prompt(Some(""), Some("O"), Some("")).unwrap();
         assert!(s.starts_with("# Host override"));
-        assert!(!s.contains("# Otto default prompt"));
+        assert!(!s.contains("# Savvagent default prompt"));
         assert!(!s.contains("# Project context"));
     }
 
@@ -261,7 +261,7 @@ mod tests {
     fn layered_whitespace_only_layer_is_skipped() {
         let s = layered_prompt(Some("   \n\t  "), Some("O"), Some("\n\n")).unwrap();
         assert!(s.starts_with("# Host override"));
-        assert!(!s.contains("# Otto default prompt"));
+        assert!(!s.contains("# Savvagent default prompt"));
         assert!(!s.contains("# Project context"));
     }
 
@@ -272,7 +272,7 @@ mod tests {
 
     #[test]
     fn layered_preserves_code_fences_in_project_body() {
-        // A OTTO.md that opens with a blank line then a code fence:
+        // A SAVVAGENT.md that opens with a blank line then a code fence:
         // `trim()` would strip the leading newline; verbatim render
         // preserves it. This is the load-bearing test for the
         // verbatim-render rule when the surrounding whitespace itself
@@ -293,11 +293,11 @@ mod tests {
     }
 
     #[test]
-    fn parse_otto_md_pre_trims_body_before_layering() {
+    fn parse_savvagent_md_pre_trims_body_before_layering() {
         // Pins the real parse → layer flow's whitespace behavior: even
         // though `layered_prompt` itself renders non-empty layers
         // verbatim, the body comes from `parse_text` which trims
-        // leading/trailing whitespace at parse time. A `OTTO.md`
+        // leading/trailing whitespace at parse time. A `SAVVAGENT.md`
         // that opens with a blank line before a code fence loses that
         // newline before reaching the layered prompt. Document the
         // actual boundary here so callers know what to expect.

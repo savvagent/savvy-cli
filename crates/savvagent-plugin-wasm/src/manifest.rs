@@ -5,7 +5,7 @@
 //! 2. Required fields present (enforced by `serde`).
 //! 3. id format is `<lowercase-kebab>.<lowercase-kebab>`.
 //! 4. id matches the parent directory name.
-//! 5. `otto` version range is satisfiable by the current build's WIT
+//! 5. `savvagent` version range is satisfiable by the current build's WIT
 //!    contract version.
 //! 6. `[security]` is rejected on non-provider worlds.
 //! 7. `[exports] provider-id` is required for `plugin-provider`.
@@ -83,9 +83,9 @@ pub struct PluginSection {
     /// Plugin authors. Optional.
     #[serde(default)]
     pub authors: Vec<String>,
-    /// Required otto version range — caret-prefixed (e.g. `^0.18`).
+    /// Required savvagent version range — caret-prefixed (e.g. `^0.18`).
     /// Must align with `CURRENT_WIT_VERSION`.
-    pub otto: String,
+    pub savvagent: String,
     /// Relative path to the wasm binary. Defaults to `plugin.wasm` in
     /// Tasks 4–6 (`None` here means "use convention").
     #[serde(default)]
@@ -205,8 +205,12 @@ impl PluginManifest {
             ));
         }
 
-        validate_version_range(&m.plugin.otto).map_err(|reason| {
-            WasmPluginError::VersionMismatch(m.plugin.id.clone(), m.plugin.otto.clone(), reason)
+        validate_version_range(&m.plugin.savvagent).map_err(|reason| {
+            WasmPluginError::VersionMismatch(
+                m.plugin.id.clone(),
+                m.plugin.savvagent.clone(),
+                reason,
+            )
         })?;
 
         // [security] is provider-world only.
@@ -297,7 +301,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 
 [exports]
 slash-commands = ["demo"]
@@ -318,7 +322,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
         );
         let e = PluginManifest::load(f.path(), "acme.other").unwrap_err();
@@ -334,7 +338,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 
 [security]
 allowed-hosts = ["example.com"]
@@ -353,7 +357,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-provider"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
         );
         let e = PluginManifest::load(f.path(), "acme.demo").unwrap_err();
@@ -369,7 +373,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-provider"
-otto = "^0.18"
+savvagent = "^0.18"
 
 [exports]
 provider-id = "acme-llm"
@@ -393,7 +397,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.17"
+savvagent = "^0.17"
 "#,
         );
         let e = PluginManifest::load(f.path(), "acme.demo").unwrap_err();
@@ -409,7 +413,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "0.18"
+savvagent = "0.18"
 "#,
         );
         let e = PluginManifest::load(f.path(), "acme.demo").unwrap_err();
@@ -428,7 +432,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "{bad}"
+savvagent = "{bad}"
 "#
             );
             let f = write_manifest(&toml);
@@ -450,7 +454,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "{ok}"
+savvagent = "{ok}"
 "#
             );
             let f = write_manifest(&toml);
@@ -469,7 +473,7 @@ id = "{bad}"
 name = "x"
 version = "0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#
             );
             let f = write_manifest(&toml);
@@ -493,7 +497,7 @@ id = "-acme.demo"
 name = "x"
 version = "0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
         );
         let e = PluginManifest::load(f.path(), "-acme.demo").unwrap_err();
@@ -509,7 +513,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 
 [runtime]
 call-timeout-ms = 9999999
@@ -532,7 +536,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-bogus"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
         );
         let e = PluginManifest::load(f.path(), "acme.demo").unwrap_err();

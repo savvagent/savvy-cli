@@ -5,7 +5,7 @@
 //! deterministic default. Either way, set `v1_done = true` so the picker
 //! never reopens.
 
-use otto_protocol::ProviderId;
+use savvagent_protocol::ProviderId;
 
 use crate::config_file::ConfigFile;
 

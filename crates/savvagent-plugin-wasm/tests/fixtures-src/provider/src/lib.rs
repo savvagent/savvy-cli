@@ -1,5 +1,5 @@
 //! `fixture-provider` — minimum-viable wasm component for the
-//! `otto-plugin-wasm` provider-world adapter tests.
+//! `savvagent-plugin-wasm` provider-world adapter tests.
 //!
 //! Exports a `plugin-provider` world that:
 //! - `manifest()` returns a `ProviderManifest` declaring one model
@@ -23,9 +23,9 @@
 mod bindings;
 
 use bindings::Guest;
-use bindings::otto::plugin::progress_capability;
-use bindings::otto::plugin::spp as s;
-use bindings::otto::plugin::types as t;
+use bindings::savvagent::plugin::progress_capability;
+use bindings::savvagent::plugin::spp as s;
+use bindings::savvagent::plugin::types as t;
 
 struct Component;
 

@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, SlashSpec,
     StyledLine,
 };
@@ -457,12 +457,12 @@ impl Plugin for UserHooksPlugin {
             suppress_prompt_segments: vec![],
         }];
         contributions.hooks = vec![
-            otto_plugin::HookKind::ToolCallEnd,     // -> PostToolUse
-            otto_plugin::HookKind::HostStarting,    // -> SessionStart
-            otto_plugin::HookKind::PromptSubmitted, // -> UserPromptSubmit
-            otto_plugin::HookKind::TurnStart,       // resets prev_stop_blocked
-            otto_plugin::HookKind::TurnEnd,         // -> Stop
-            otto_plugin::HookKind::SubagentStop,    // -> SubagentStop
+            savvagent_plugin::HookKind::ToolCallEnd,     // -> PostToolUse
+            savvagent_plugin::HookKind::HostStarting,    // -> SessionStart
+            savvagent_plugin::HookKind::PromptSubmitted, // -> UserPromptSubmit
+            savvagent_plugin::HookKind::TurnStart,       // resets prev_stop_blocked
+            savvagent_plugin::HookKind::TurnEnd,         // -> Stop
+            savvagent_plugin::HookKind::SubagentStop,    // -> SubagentStop
         ];
         Manifest {
             id: PluginId::new("internal:user-hooks").expect("valid built-in id"),
@@ -506,9 +506,9 @@ impl Plugin for UserHooksPlugin {
 
     async fn on_event(
         &mut self,
-        event: otto_plugin::HostEvent,
+        event: savvagent_plugin::HostEvent,
     ) -> Result<Vec<Effect>, PluginError> {
-        use otto_plugin::HostEvent;
+        use savvagent_plugin::HostEvent;
         match event {
             HostEvent::ToolCallEnd { success, .. } => self.dispatch_post_tool_use(success).await,
             HostEvent::HostStarting => self.dispatch_session_start().await,
@@ -531,7 +531,7 @@ impl Plugin for UserHooksPlugin {
 }
 
 impl BuiltinHookPlugin for UserHooksPlugin {
-    fn take_pre_tool_gate(&mut self) -> Option<Arc<dyn otto_host::PreToolUseGate>> {
+    fn take_pre_tool_gate(&mut self) -> Option<Arc<dyn savvagent_host::PreToolUseGate>> {
         Some(self.gate_arc())
     }
 }
@@ -539,7 +539,7 @@ impl BuiltinHookPlugin for UserHooksPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::{HookKind, HostEvent};
+    use savvagent_plugin::{HookKind, HostEvent};
 
     fn stub_plugin() -> UserHooksPlugin {
         UserHooksPlugin::new(
@@ -597,7 +597,7 @@ mod tests {
         // `Disconnect` isn't in `contributions.hooks` — the plugin should
         // route it through the catch-all arm of `on_event` and emit no
         // effects.
-        use otto_plugin::ProviderId;
+        use savvagent_plugin::ProviderId;
         let mut p = mk_plugin(HooksIndex::default());
         let effs = p
             .on_event(HostEvent::Disconnect {
@@ -778,14 +778,14 @@ mod tests {
 
         // Plugin's reload path calls `dirs::home_dir()` for the home walk;
         // pin HOME to a tempdir so the reload never picks up hooks from the
-        // dev machine's real `~/.otto/settings.json`.
+        // dev machine's real `~/.savvagent/settings.json`.
         let _lock = HOME_LOCK.lock().unwrap();
         let _home_guard = HomeGuard::new();
 
         let proj = TempDir::new().unwrap();
-        std::fs::create_dir_all(proj.path().join(".otto")).unwrap();
+        std::fs::create_dir_all(proj.path().join(".savvagent")).unwrap();
         std::fs::write(
-            proj.path().join(".otto/settings.json"),
+            proj.path().join(".savvagent/settings.json"),
             r#"{
                 "hooks": {
                     "PreToolUse": [
@@ -821,7 +821,7 @@ mod tests {
 
         // The plugin's `handle_slash` performs `walk_all(self.project_root, home)`
         // and then `*self.hooks.write().await = new_idx`. `walk_all` scans
-        // `project_root.join(".otto")` first, independent of the home
+        // `project_root.join(".savvagent")` first, independent of the home
         // walk, so the PreToolUse group from the project tempdir lands in
         // the new index regardless of what `dirs::home_dir()` resolves to.
         let effs = p.handle_slash("reload-hooks", vec![]).await.unwrap();
@@ -852,15 +852,15 @@ mod tests {
         use crate::test_helpers::{HOME_LOCK, HomeGuard};
 
         // Pin HOME for the duration of the test so discovery::walk_all doesn't
-        // pick up hooks from the dev machine's real ~/.otto/settings.json.
+        // pick up hooks from the dev machine's real ~/.savvagent/settings.json.
         let _lock = HOME_LOCK.lock().unwrap();
         let _home_guard = HomeGuard::new();
 
         let tmp = tempfile::TempDir::new().unwrap();
         let proj = tmp.path().to_path_buf();
-        std::fs::create_dir_all(proj.join(".otto")).unwrap();
+        std::fs::create_dir_all(proj.join(".savvagent")).unwrap();
         std::fs::write(
-            proj.join(".otto/settings.json"),
+            proj.join(".savvagent/settings.json"),
             r#"{
                 "hooks": {
                     "PreToolUse": [
@@ -888,10 +888,10 @@ mod tests {
             transcript_path: transcript,
         };
 
-        use otto_host::PreToolUseGate;
+        use savvagent_host::PreToolUseGate;
         let decision = gate.check("run", &serde_json::json!({})).await;
         match decision {
-            otto_host::PreToolDecision::Block(reason) => {
+            savvagent_host::PreToolDecision::Block(reason) => {
                 assert_eq!(reason, "deny");
             }
             _ => panic!("expected Block, got {decision:?}"),
@@ -926,7 +926,7 @@ mod tests {
     /// `subagent=<name>`, and `stop_hook_active=false`.
     ///
     /// This lives inline (rather than in `tests/`) because the
-    /// `otto` crate is binary-only — there is no `lib.rs` to
+    /// `savvagent` crate is binary-only — there is no `lib.rs` to
     /// re-export `UserHooksPlugin` through. The test still exercises
     /// the full dispatch pipeline: settings.json -> discovery ->
     /// HooksIndex -> on_event(SubagentStop) -> shell hook execution.

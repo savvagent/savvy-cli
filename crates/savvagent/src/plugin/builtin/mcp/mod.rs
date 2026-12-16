@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otto_host::ToolServerStatus;
-use otto_plugin::{
+use savvagent_host::ToolServerStatus;
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, Screen, ScreenArgs,
     ScreenLayout, ScreenSpec, SlashSpec,
 };

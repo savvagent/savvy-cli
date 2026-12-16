@@ -1,4 +1,4 @@
-//! Bundled `otto-gemini` binary. Delegates to [`provider_gemini::run`]
+//! Bundled `savvagent-gemini` binary. Delegates to [`provider_gemini::run`]
 //! so the release archive ships the standalone provider HTTP server alongside
 //! the TUI under one installer.
 

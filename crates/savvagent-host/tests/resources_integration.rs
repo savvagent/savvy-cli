@@ -17,12 +17,12 @@ use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use async_trait::async_trait;
-use otto_host::{
+use savvagent_host::{
     Host, HostConfig, PermissionDecision, PermissionPolicy, ProviderEndpoint, ToolEndpoint,
     TurnEvent,
 };
-use otto_mcp::ProviderClient;
-use otto_protocol::{
+use savvagent_mcp::ProviderClient;
+use savvagent_protocol::{
     CompleteRequest, CompleteResponse, ContentBlock, ProviderError, StopReason, StreamEvent, Usage,
 };
 use tokio::sync::mpsc;
@@ -169,7 +169,7 @@ async fn fixture_publishes_resources_and_host_emits_turn_events() {
 /// `.exe` equivalent), which we locate by walking up from the running
 /// test executable's directory.
 fn build_fixture_binary() -> PathBuf {
-    // CARGO_MANIFEST_DIR points at `crates/otto-host`. The fixture
+    // CARGO_MANIFEST_DIR points at `crates/savvagent-host`. The fixture
     // manifest is at `<manifest_dir>/tests/fixtures/resource-tool/Cargo.toml`.
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let fixture_manifest = manifest_dir

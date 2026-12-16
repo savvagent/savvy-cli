@@ -2,11 +2,11 @@
 //! dispatches `Plugin::summarize_tool_call` / `summarize_tool_result`.
 //!
 //! The caller (the TUI's `compute_home_frame_data`) falls back to
-//! `otto_plugin::styled::json_spans` when the router returns `None`.
+//! `savvagent_plugin::styled::json_spans` when the router returns `None`.
 
 use std::sync::Arc;
 
-use otto_plugin::StyledSpan;
+use savvagent_plugin::StyledSpan;
 use tokio::sync::RwLock;
 
 use crate::plugin::manifests::Indexes;
@@ -91,7 +91,7 @@ impl ToolSummaryRouter {
 mod tests {
     use super::*;
     use async_trait::async_trait;
-    use otto_plugin::{
+    use savvagent_plugin::{
         Contributions, Manifest, Plugin, PluginId, PluginKind, StyledSpan, ThemeColor,
         ToolSummarySpec,
     };

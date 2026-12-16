@@ -2,7 +2,7 @@
 //! `internal:themes::screen::ThemePickerScreen`.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyCodePortable, KeyEventPortable, PluginError, Region, Screen, StyledLine, StyledSpan,
     TextMods, ThemeColor,
 };
@@ -143,7 +143,7 @@ impl LanguagePickerScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::KeyMods;
+    use savvagent_plugin::KeyMods;
 
     fn key(c: KeyCodePortable) -> KeyEventPortable {
         KeyEventPortable {

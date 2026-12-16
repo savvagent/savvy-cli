@@ -1,4 +1,4 @@
-//! Streaming parser that extracts `otto-canvas` HTML fences from
+//! Streaming parser that extracts `savvagent-canvas` HTML fences from
 //! model text output and emits a sequence of [`FenceChunk::Text`] and
 //! [`FenceChunk::Html`] chunks.
 //!
@@ -350,7 +350,7 @@ mod tests {
         // closing fence.
         //
         // If a future need arises (e.g., model output that quotes
-        // otto-canvas examples), this test should be updated to
+        // savvagent-canvas examples), this test should be updated to
         // assert the correct behavior and the parser extended (e.g.,
         // track <pre>/<code> nesting or require the closing fence to be
         // followed by a sentinel).

@@ -1,7 +1,7 @@
-//! `otto-plugin` — trait surface and WIT-portable data types.
+//! `savvagent-plugin` — trait surface and WIT-portable data types.
 //!
 //! This crate has zero runtime behavior. It defines the data shape that
-//! crosses plugin boundaries; the runtime lives in the `otto` crate.
+//! crosses plugin boundaries; the runtime lives in the `savvagent` crate.
 //!
 //! See `docs/superpowers/specs/2026-05-12-v0.9.0-plugin-system-design.md`.
 
@@ -62,7 +62,7 @@ pub use content::{
     MouseButton, MouseEventKind, MouseEventPortable, PixelFormat, PixelSize, Rect,
 };
 
-/// The [`InProcessToolHandler`] trait — otto-internal trait for tools
+/// The [`InProcessToolHandler`] trait — savvagent-internal trait for tools
 /// whose implementation runs on the calling tokio runtime.
 pub mod in_process_tool;
 pub use in_process_tool::{InProcessToolHandler, InProcessToolHandlerArc};

@@ -1,5 +1,5 @@
 //! Four-path discovery for agent definition files. Mirrors sub-projects
-//! A and B precedence: project beats user, otto beats claude.
+//! A and B precedence: project beats user, savvagent beats claude.
 
 use std::path::{Path, PathBuf};
 
@@ -11,9 +11,9 @@ use crate::plugin::builtin::user_agents::spec::AgentSpec;
 /// dedup by agent name (slug).
 pub fn discover(project_root: &Path, user_home: &Path) -> Vec<AgentSpec> {
     let paths = [
-        project_root.join(".otto").join("agents"),
+        project_root.join(".savvagent").join("agents"),
         project_root.join(".claude").join("agents"),
-        user_home.join(".otto").join("agents"),
+        user_home.join(".savvagent").join("agents"),
         user_home.join(".claude").join("agents"),
     ];
 
@@ -106,11 +106,11 @@ mod tests {
     const MINIMAL: &str = "---\ndescription: test agent\n---\nbody";
 
     #[test]
-    fn precedence_project_otto_beats_user_claude() {
+    fn precedence_project_savvagent_beats_user_claude() {
         let project = tempdir().unwrap();
         let user = tempdir().unwrap();
         write_agent(
-            &project.path().join(".otto/agents"),
+            &project.path().join(".savvagent/agents"),
             "shared",
             "---\ndescription: project version\n---\nproject body",
         );
@@ -125,13 +125,13 @@ mod tests {
     }
 
     #[test]
-    fn precedence_otto_beats_claude_within_project() {
+    fn precedence_savvagent_beats_claude_within_project() {
         let project = tempdir().unwrap();
         let user = tempdir().unwrap();
         write_agent(
-            &project.path().join(".otto/agents"),
+            &project.path().join(".savvagent/agents"),
             "shared",
-            "---\ndescription: otto version\n---\notto body",
+            "---\ndescription: savvagent version\n---\nsavvagent body",
         );
         write_agent(
             &project.path().join(".claude/agents"),
@@ -140,7 +140,7 @@ mod tests {
         );
         let agents = discover(project.path(), user.path());
         assert_eq!(agents.len(), 1);
-        assert!(agents[0].body.contains("otto body"));
+        assert!(agents[0].body.contains("savvagent body"));
     }
 
     #[test]
@@ -148,11 +148,11 @@ mod tests {
         let project = tempdir().unwrap();
         let user = tempdir().unwrap();
         write_agent(
-            &project.path().join(".otto/agents"),
+            &project.path().join(".savvagent/agents"),
             "bad",
             "not even close to YAML",
         );
-        write_agent(&project.path().join(".otto/agents"), "good", MINIMAL);
+        write_agent(&project.path().join(".savvagent/agents"), "good", MINIMAL);
         let agents = discover(project.path(), user.path());
         let names: Vec<&str> = agents.iter().map(|a| a.name.as_str()).collect();
         assert!(names.contains(&"good"));
@@ -163,7 +163,11 @@ mod tests {
     fn invalid_slug_skipped() {
         let project = tempdir().unwrap();
         let user = tempdir().unwrap();
-        write_agent(&project.path().join(".otto/agents"), "BadCaps", MINIMAL);
+        write_agent(
+            &project.path().join(".savvagent/agents"),
+            "BadCaps",
+            MINIMAL,
+        );
         let agents = discover(project.path(), user.path());
         assert!(agents.is_empty());
     }
@@ -180,7 +184,7 @@ mod tests {
     fn user_agents_discovered_when_no_project() {
         let project = tempdir().unwrap();
         let user = tempdir().unwrap();
-        write_agent(&user.path().join(".otto/agents"), "personal", MINIMAL);
+        write_agent(&user.path().join(".savvagent/agents"), "personal", MINIMAL);
         let agents = discover(project.path(), user.path());
         assert_eq!(agents.len(), 1);
         assert_eq!(agents[0].name, "personal");

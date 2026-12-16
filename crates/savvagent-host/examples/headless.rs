@@ -8,19 +8,19 @@
 //! # Start a provider-anthropic server in another shell first.
 //! ANTHROPIC_API_KEY=... cargo run -p provider-anthropic
 //!
-//! cargo run -p otto-host --example headless -- "List my Cargo.toml"
+//! cargo run -p savvagent-host --example headless -- "List my Cargo.toml"
 //! ```
 //!
 //! Configuration env vars:
 //!
-//! - `OTTO_PROVIDER_URL` (default `http://127.0.0.1:8787/mcp`)
-//! - `OTTO_MODEL`        (default `claude-haiku-4-5`)
-//! - `OTTO_TOOL_FS_BIN`  (default: looked up on `$PATH` as `otto-tool-fs`)
+//! - `SAVVAGENT_PROVIDER_URL` (default `http://127.0.0.1:8787/mcp`)
+//! - `SAVVAGENT_MODEL`        (default `claude-haiku-4-5`)
+//! - `SAVVAGENT_TOOL_FS_BIN`  (default: looked up on `$PATH` as `savvagent-tool-fs`)
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use otto_host::{Host, HostConfig, ProviderEndpoint, ToolEndpoint};
+use savvagent_host::{Host, HostConfig, ProviderEndpoint, ToolEndpoint};
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -38,12 +38,12 @@ async fn main() -> ExitCode {
         return ExitCode::from(2);
     }
 
-    let url = std::env::var("OTTO_PROVIDER_URL")
+    let url = std::env::var("SAVVAGENT_PROVIDER_URL")
         .unwrap_or_else(|_| "http://127.0.0.1:8787/mcp".to_string());
-    let model = std::env::var("OTTO_MODEL").unwrap_or_else(|_| "claude-haiku-4-5".to_string());
-    let tool_bin: PathBuf = std::env::var("OTTO_TOOL_FS_BIN")
+    let model = std::env::var("SAVVAGENT_MODEL").unwrap_or_else(|_| "claude-haiku-4-5".to_string());
+    let tool_bin: PathBuf = std::env::var("SAVVAGENT_TOOL_FS_BIN")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("otto-tool-fs"));
+        .unwrap_or_else(|_| PathBuf::from("savvagent-tool-fs"));
 
     let config = HostConfig::new(ProviderEndpoint::StreamableHttp { url }, model)
         .with_tool(ToolEndpoint::Stdio {

@@ -1,6 +1,6 @@
 //! Routing layers. Owns the layered [`router::Router`] (override →
 //! modality → rules → heuristic → default) plus the supporting modules
-//! that each layer pulls in (rules from `~/.otto/routing.toml`,
+//! that each layer pulls in (rules from `~/.savvagent/routing.toml`,
 //! modality detection, `@`-prefix parsing, heuristic classifier).
 
 pub mod heuristics;

@@ -7,13 +7,13 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use otto_plugin::ContentBlockId;
+use savvagent_plugin::ContentBlockId;
 
-/// Write `source` to a temp file named `otto-canvas-<id>.html` under
+/// Write `source` to a temp file named `savvagent-canvas-<id>.html` under
 /// the OS temp dir and return its path. On Unix the file is created with
 /// 0o600 permissions. Overwrites any previous file for the same id.
 pub fn write_temp_html(id: ContentBlockId, source: &str) -> io::Result<PathBuf> {
-    let path = std::env::temp_dir().join(format!("otto-canvas-{}.html", id.0));
+    let path = std::env::temp_dir().join(format!("savvagent-canvas-{}.html", id.0));
     std::fs::write(&path, source)?;
     #[cfg(unix)]
     {

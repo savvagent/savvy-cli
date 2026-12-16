@@ -2,7 +2,7 @@
 //!
 //! Reading the releases endpoint on every launch is unnecessary — release
 //! cadence is days-to-weeks, not minutes. The plugin persists the last
-//! successful check (timestamp + tag) to `~/.otto/update-check.json`
+//! successful check (timestamp + tag) to `~/.savvagent/update-check.json`
 //! and skips the network call on subsequent launches within
 //! [`DEFAULT_TTL_SECS`]. Cache misses, parse errors, and IO errors all
 //! degrade silently to "fetch as usual" — the cache is an optimisation,
@@ -20,7 +20,7 @@ pub const DEFAULT_TTL_SECS: u64 = 24 * 60 * 60;
 /// shape changes; mismatched files are treated as cache-miss.
 const SCHEMA_VERSION: u32 = 1;
 
-/// On-disk shape of `~/.otto/update-check.json`.
+/// On-disk shape of `~/.savvagent/update-check.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CacheEntry {
     /// Schema version. See [`SCHEMA_VERSION`].
@@ -32,7 +32,7 @@ pub struct CacheEntry {
     pub latest_tag: String,
 }
 
-/// Path to `~/.otto/update-check.json`. Returns `None` when `$HOME`
+/// Path to `~/.savvagent/update-check.json`. Returns `None` when `$HOME`
 /// is unset or empty, matching the convention used by
 /// `plugins_manager::persistence::config_path`. Callers treat `None` as
 /// a silent no-op so unit tests don't accidentally clobber a developer's
@@ -42,7 +42,11 @@ pub fn cache_path() -> Option<PathBuf> {
     if raw.is_empty() {
         return None;
     }
-    Some(PathBuf::from(raw).join(".otto").join("update-check.json"))
+    Some(
+        PathBuf::from(raw)
+            .join(".savvagent")
+            .join("update-check.json"),
+    )
 }
 
 /// Return current time as unix-seconds, defaulting to 0 if the clock is
@@ -209,10 +213,10 @@ mod tests {
     #[test]
     fn save_creates_missing_parent_directory() {
         let dir = tempdir().unwrap();
-        let path = dir.path().join(".otto").join("update-check.json");
+        let path = dir.path().join(".savvagent").join("update-check.json");
         let original = entry("v0.11.0", 1_700_000_000);
         save(&path, &original);
-        assert!(path.exists(), "save must create the .otto/ directory");
+        assert!(path.exists(), "save must create the .savvagent/ directory");
     }
 
     #[test]

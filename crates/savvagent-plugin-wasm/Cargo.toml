@@ -1,11 +1,11 @@
 [package]
-name = "otto-plugin-wasm"
+name = "savvagent-plugin-wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-description = "Wasmtime-backed runtime for otto external plugins."
+description = "Wasmtime-backed runtime for savvagent external plugins."
 
 # Task 2 ships the SPP↔WIT conversion layer and the host-side bindgen output
 # for all three worlds. Task 3 layers manifest parsing, four-path discovery,
@@ -22,10 +22,10 @@ description = "Wasmtime-backed runtime for otto external plugins."
 # `wasmtime`'s default features include `component-model` and `async`,
 # which are exactly what we need — no explicit feature list necessary.
 [dependencies]
-otto-plugin = { workspace = true }
-otto-plugin-wit = { workspace = true }
-otto-mcp = { workspace = true }
-otto-protocol = { workspace = true }
+savvagent-plugin = { workspace = true }
+savvagent-plugin-wit = { workspace = true }
+savvagent-mcp = { workspace = true }
+savvagent-protocol = { workspace = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 keyring = { workspace = true }

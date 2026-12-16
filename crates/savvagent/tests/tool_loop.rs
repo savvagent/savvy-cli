@@ -7,9 +7,9 @@
 //!   assistant turns: `list_dir` → `read_file` → final text. It receives the
 //!   real conversation history (including tool results) on each call and
 //!   asserts the host wired everything correctly.
-//! - The real `otto-tool-fs` binary (built from this crate) is spawned
+//! - The real `savvagent-tool-fs` binary (built from this crate) is spawned
 //!   as a child stdio MCP server pointed at a temp directory. Cargo sets
-//!   `CARGO_BIN_EXE_otto-tool-fs` for tests in the same package as the
+//!   `CARGO_BIN_EXE_savvagent-tool-fs` for tests in the same package as the
 //!   bin, so we don't have to walk the workspace looking for it.
 //! - The host glues them together. We assert the loop converges and the trace
 //!   of tool calls matches the script.
@@ -19,9 +19,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use async_trait::async_trait;
-use otto_host::{Host, HostConfig, ProviderEndpoint, ToolCallStatus, ToolEndpoint};
-use otto_mcp::ProviderClient;
-use otto_protocol::{
+use savvagent_host::{Host, HostConfig, ProviderEndpoint, ToolCallStatus, ToolEndpoint};
+use savvagent_mcp::ProviderClient;
+use savvagent_protocol::{
     CompleteRequest, CompleteResponse, ContentBlock, ProviderError, Role, StopReason, StreamEvent,
     Usage,
 };
@@ -30,7 +30,7 @@ use tempfile::tempdir;
 use tokio::sync::mpsc;
 
 fn tool_fs_bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_otto-tool-fs"))
+    PathBuf::from(env!("CARGO_BIN_EXE_savvagent-tool-fs"))
 }
 
 /// One scripted assistant turn.

@@ -1,7 +1,7 @@
 //! Integration tests for the public trust API — round-trip `TrustFile`
 //! through disk and exercise the `tree_hash` invariants Tasks 6+ depend on.
 
-use otto_plugin_wasm::trust::{TrustCheck, TrustFile, tree_hash};
+use savvagent_plugin_wasm::trust::{TrustCheck, TrustFile, tree_hash};
 
 #[test]
 fn round_trip_through_disk() {
@@ -40,13 +40,13 @@ fn tree_hash_includes_filenames() {
 
 #[test]
 fn save_creates_intermediate_dirs() {
-    // `home_dir` may not yet have a `.otto/` subdirectory; `save`
+    // `home_dir` may not yet have a `.savvagent/` subdirectory; `save`
     // must create it on the way in.
     let tmp = tempfile::tempdir().unwrap();
     let mut tf = TrustFile::default();
     tf.trust("acme.demo", "abc".into(), None);
     tf.save(tmp.path()).unwrap();
-    assert!(tmp.path().join(".otto/plugin-trust.toml").is_file());
+    assert!(tmp.path().join(".savvagent/plugin-trust.toml").is_file());
 }
 
 #[test]

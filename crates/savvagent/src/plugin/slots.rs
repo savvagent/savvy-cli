@@ -1,7 +1,7 @@
 //! Slot routing: given a slot_id and region, query each enabled
 //! contributor (in priority order) and concatenate their styled lines.
 
-use otto_plugin::{PluginId, Region, StyledLine};
+use savvagent_plugin::{PluginId, Region, StyledLine};
 
 use crate::plugin::manifests::Indexes;
 use crate::plugin::registry::PluginRegistry;
@@ -81,7 +81,7 @@ impl<'a> SlotRouter<'a> {
 mod tests {
     use super::*;
     use async_trait::async_trait;
-    use otto_plugin::{Contributions, Manifest, Plugin, PluginKind, SlotSpec, StyledLine};
+    use savvagent_plugin::{Contributions, Manifest, Plugin, PluginKind, SlotSpec, StyledLine};
 
     struct Stub {
         id: String,

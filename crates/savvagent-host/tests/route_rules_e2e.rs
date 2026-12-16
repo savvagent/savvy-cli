@@ -19,13 +19,13 @@ use std::io::Write;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otto_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
-use otto_host::{
+use savvagent_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
+use savvagent_host::{
     Host, HostConfig, ProviderEndpoint, ProviderRegistration, RoutingReason, StartupConnectPolicy,
     TurnEvent,
 };
-use otto_mcp::ProviderClient;
-use otto_protocol::{
+use savvagent_mcp::ProviderClient;
+use savvagent_protocol::{
     CompleteRequest, CompleteResponse, ContentBlock, ListModelsResponse, ProviderError, ProviderId,
     StopReason, StreamEvent,
 };

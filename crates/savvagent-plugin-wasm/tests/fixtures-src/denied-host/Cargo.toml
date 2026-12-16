@@ -31,10 +31,10 @@ wit-bindgen = "0.41"
 wit-bindgen-rt = { version = "0.44", features = ["bitflags"] }
 
 [package.metadata.component]
-package = "otto:plugin"
+package = "savvagent:plugin"
 
 [package.metadata.component.target]
-path = "../../../../otto-plugin-wit/wit"
+path = "../../../../savvagent-plugin-wit/wit"
 world = "plugin-provider"
 
 [profile.release]

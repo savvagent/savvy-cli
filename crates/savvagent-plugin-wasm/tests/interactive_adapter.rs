@@ -16,10 +16,12 @@
 
 use std::sync::Arc;
 
-use otto_plugin::{Effect, KeyCodePortable, KeyEventPortable, KeyMods, Plugin, Region, ScreenArgs};
-use otto_plugin_wasm::adapter::InteractiveAdapter;
-use otto_plugin_wasm::host_imports::theme;
-use otto_plugin_wasm::manifest::PluginManifest;
+use savvagent_plugin::{
+    Effect, KeyCodePortable, KeyEventPortable, KeyMods, Plugin, Region, ScreenArgs,
+};
+use savvagent_plugin_wasm::adapter::InteractiveAdapter;
+use savvagent_plugin_wasm::host_imports::theme;
+use savvagent_plugin_wasm::manifest::PluginManifest;
 
 const PLUGIN_TOML: &str = r#"
 [plugin]
@@ -27,7 +29,7 @@ id = "fixture.interactive"
 name = "fixture-interactive"
 version = "0.1.0"
 world = "plugin-interactive"
-otto = "^0.18"
+savvagent = "^0.18"
 "#;
 
 /// Stage the fixture's `plugin.toml` and `plugin.wasm` under a temp dir.
@@ -165,7 +167,7 @@ async fn interactive_adapter_create_screen_unknown_id_errors() {
 
     let result = adapter.create_screen_async("nope", ScreenArgs::None).await;
     match result {
-        Err(otto_plugin::PluginError::ScreenNotFound(id)) => assert_eq!(id, "nope"),
+        Err(savvagent_plugin::PluginError::ScreenNotFound(id)) => assert_eq!(id, "nope"),
         Err(other) => panic!("expected ScreenNotFound, got {other:?}"),
         Ok(_) => panic!("expected error, got Ok"),
     }

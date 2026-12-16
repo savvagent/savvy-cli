@@ -8,7 +8,7 @@
 //! See spec section "`@provider:model` override syntax" for the full
 //! contract, including `@@`-escape and unknown-token fallthrough.
 
-use otto_protocol::ProviderId;
+use savvagent_protocol::ProviderId;
 
 use crate::capabilities::ModelAlias;
 use crate::router::ProviderView;

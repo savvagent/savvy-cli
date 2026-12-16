@@ -1,7 +1,7 @@
 //! Provider picker — choose from registered provider plugins.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyCodePortable, KeyEventPortable, PluginError, ProviderId, Region, Screen, StyledLine,
     StyledSpan, ThemeColor,
 };
@@ -37,7 +37,7 @@ impl ConnectPickerScreen {
     /// Public constructor used by `ConnectPlugin::create_screen` (and by
     /// tests) to inject the registered-provider set into a freshly opened
     /// picker. `ConnectPlugin` accumulates candidates via
-    /// [`Plugin::on_event`] on [`otto_plugin::HostEvent::ProviderRegistered`].
+    /// [`Plugin::on_event`] on [`savvagent_plugin::HostEvent::ProviderRegistered`].
     pub fn with_candidates(candidates: Vec<(ProviderId, String)>) -> Self {
         Self::with_candidates_and_active(candidates, None)
     }
@@ -236,7 +236,7 @@ impl Screen for ConnectPickerScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::KeyMods;
+    use savvagent_plugin::KeyMods;
 
     fn key(c: KeyCodePortable) -> KeyEventPortable {
         KeyEventPortable {

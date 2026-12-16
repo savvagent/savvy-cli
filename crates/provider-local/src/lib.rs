@@ -1,4 +1,4 @@
-//! Ollama HTTP API as a Otto SPP [`ProviderHandler`].
+//! Ollama HTTP API as a Savvagent SPP [`ProviderHandler`].
 //!
 //! Crate layout:
 //!
@@ -31,8 +31,8 @@ pub mod translate;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use otto_mcp::{ProviderHandler, StreamEmitter};
-use otto_protocol::{
+use savvagent_mcp::{ProviderHandler, StreamEmitter};
+use savvagent_protocol::{
     CompleteRequest, CompleteResponse, ErrorKind, ListModelsResponse, ModelInfo, ProviderError,
     StreamEvent,
 };
@@ -147,7 +147,7 @@ impl OllamaProviderBuilder {
             // refusing the connection), a bare connect can hang for the OS TCP
             // timeout — tens of seconds. `connect_timeout` caps that so the
             // health probe / `list_models` fail fast instead of stalling any
-            // caller (otto's startup bootstrap in particular).
+            // caller (savvagent's startup bootstrap in particular).
             .connect_timeout(Duration::from_secs(2))
             .build()
             .map_err(|e| BuildError::HttpClient(e.to_string()))?;

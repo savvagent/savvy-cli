@@ -2,7 +2,7 @@
 //! for a Blitz `BaseDocument`. Used by `HtmlCanvas::focusable_elements`.
 
 use blitz_dom::{BaseDocument, Node, local_name};
-use otto_plugin::{FocusableElement, Rect};
+use savvagent_plugin::{FocusableElement, Rect};
 
 /// Walk `base` in document order, returning every focusable element's
 /// `(node_id, FocusableElement)` pair. Caller stores the `node_id` for

@@ -27,12 +27,12 @@ pub struct Discovered {
 /// Where this command came from. Drives precedence and trust.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
-    /// `<project>/.otto/commands/`
-    ProjectOtto,
+    /// `<project>/.savvagent/commands/`
+    ProjectSavvagent,
     /// `<project>/.claude/commands/`
     ProjectClaude,
-    /// `~/.otto/commands/`
-    UserOtto,
+    /// `~/.savvagent/commands/`
+    UserSavvagent,
     /// `~/.claude/commands/`
     UserClaude,
 }
@@ -40,7 +40,7 @@ pub enum Origin {
 impl Origin {
     /// `true` if this origin is project-local (subject to trust prompts).
     pub fn is_project(self) -> bool {
-        matches!(self, Origin::ProjectOtto | Origin::ProjectClaude)
+        matches!(self, Origin::ProjectSavvagent | Origin::ProjectClaude)
     }
 }
 
@@ -123,21 +123,24 @@ pub struct Index {
 }
 
 /// Walk all four directories with precedence:
-/// project-otto > project-claude > user-otto > user-claude.
+/// project-savvagent > project-claude > user-savvagent > user-claude.
 /// First hit per name wins; later hits at lower precedence are silently
 /// dropped (the warning vec collects per-walk warnings only, not
 /// shadowed-by-precedence notices).
 pub fn walk_all(project_root: &Path, home: &Path) -> Index {
     let layers = [
         (
-            project_root.join(".otto").join("commands"),
-            Origin::ProjectOtto,
+            project_root.join(".savvagent").join("commands"),
+            Origin::ProjectSavvagent,
         ),
         (
             project_root.join(".claude").join("commands"),
             Origin::ProjectClaude,
         ),
-        (home.join(".otto").join("commands"), Origin::UserOtto),
+        (
+            home.join(".savvagent").join("commands"),
+            Origin::UserSavvagent,
+        ),
         (home.join(".claude").join("commands"), Origin::UserClaude),
     ];
     let mut index = Index::default();
@@ -167,7 +170,7 @@ mod tests {
     fn missing_root_returns_empty() {
         let tmp = TempDir::new().unwrap();
         let root = tmp.path().join("nonexistent");
-        let (out, warns) = walk_one(&root, Origin::ProjectOtto);
+        let (out, warns) = walk_one(&root, Origin::ProjectSavvagent);
         assert!(out.is_empty());
         assert!(warns.is_empty());
     }
@@ -183,7 +186,7 @@ mod tests {
         );
         write(tmp.path(), "not-markdown.txt", "ignored");
 
-        let (out, warns) = walk_one(tmp.path(), Origin::ProjectOtto);
+        let (out, warns) = walk_one(tmp.path(), Origin::ProjectSavvagent);
         let names: Vec<_> = out.iter().map(|d| d.name.as_str()).collect();
         assert!(names.contains(&"review"));
         assert!(names.contains(&"team:lint"));
@@ -195,7 +198,7 @@ mod tests {
     fn invalid_slug_is_skipped_with_warning() {
         let tmp = TempDir::new().unwrap();
         write(tmp.path(), "GoodName.md", "body");
-        let (out, warns) = walk_one(tmp.path(), Origin::ProjectOtto);
+        let (out, warns) = walk_one(tmp.path(), Origin::ProjectSavvagent);
         assert!(out.is_empty());
         assert_eq!(warns.len(), 1);
         assert!(warns[0].contains("GoodName.md"));
@@ -205,7 +208,7 @@ mod tests {
     fn malformed_frontmatter_is_skipped_with_warning() {
         let tmp = TempDir::new().unwrap();
         write(tmp.path(), "bad.md", "---\n: : :\n---\nbody");
-        let (out, warns) = walk_one(tmp.path(), Origin::ProjectOtto);
+        let (out, warns) = walk_one(tmp.path(), Origin::ProjectSavvagent);
         assert!(out.is_empty());
         assert_eq!(warns.len(), 1);
     }
@@ -219,13 +222,13 @@ mod tests {
     }
 
     #[test]
-    fn precedence_project_over_user_and_otto_over_claude() {
+    fn precedence_project_over_user_and_savvagent_over_claude() {
         let proj = TempDir::new().unwrap();
         let home = TempDir::new().unwrap();
         write(
-            &proj.path().join(".otto/commands"),
+            &proj.path().join(".savvagent/commands"),
             "x.md",
-            "from project otto",
+            "from project savvagent",
         );
         write(
             &proj.path().join(".claude/commands"),
@@ -233,9 +236,9 @@ mod tests {
             "from project claude",
         );
         write(
-            &home.path().join(".otto/commands"),
+            &home.path().join(".savvagent/commands"),
             "x.md",
-            "from user otto",
+            "from user savvagent",
         );
         write(
             &home.path().join(".claude/commands"),
@@ -243,15 +246,15 @@ mod tests {
             "from user claude",
         );
         write(
-            &home.path().join(".otto/commands"),
+            &home.path().join(".savvagent/commands"),
             "user_only.md",
             "user only",
         );
 
         let index = walk_all(proj.path(), home.path());
         let x = index.commands.get("x").unwrap();
-        assert_eq!(x.origin, Origin::ProjectOtto);
-        assert!(x.body.contains("from project otto"));
+        assert_eq!(x.origin, Origin::ProjectSavvagent);
+        assert!(x.body.contains("from project savvagent"));
         assert!(index.commands.contains_key("user_only"));
     }
 }

@@ -19,7 +19,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// How the running `otto` binary was installed, from the plugin's
+/// How the running `savvagent` binary was installed, from the plugin's
 /// point of view. The distinction drives whether the self-update path is
 /// available or short-circuited to a "hint, don't touch the binary"
 /// behavior.
@@ -86,25 +86,25 @@ mod tests {
 
     #[test]
     fn dev_build_under_target_debug_is_dev() {
-        let exe = p("/home/u/proj/target/debug/otto");
+        let exe = p("/home/u/proj/target/debug/savvagent");
         assert_eq!(detect_from_path(&exe), InstallMethod::Dev);
     }
 
     #[test]
     fn dev_build_under_target_release_is_dev() {
-        let exe = p("/home/u/proj/target/release/otto");
+        let exe = p("/home/u/proj/target/release/savvagent");
         assert_eq!(detect_from_path(&exe), InstallMethod::Dev);
     }
 
     #[test]
     fn cargo_bin_path_is_installed() {
-        let exe = p("/home/u/.cargo/bin/otto");
+        let exe = p("/home/u/.cargo/bin/savvagent");
         assert_eq!(detect_from_path(&exe), InstallMethod::Installed);
     }
 
     #[test]
     fn system_bin_path_is_installed() {
-        let exe = p("/usr/local/bin/otto");
+        let exe = p("/usr/local/bin/savvagent");
         assert_eq!(detect_from_path(&exe), InstallMethod::Installed);
     }
 
@@ -112,29 +112,29 @@ mod tests {
     fn windows_cargo_bin_path_is_installed() {
         // POSIX-style on test paths is fine — the helper only inspects
         // component names, not platform separators.
-        let exe = p("C:/Users/u/.cargo/bin/otto.exe");
+        let exe = p("C:/Users/u/.cargo/bin/savvagent.exe");
         assert_eq!(detect_from_path(&exe), InstallMethod::Installed);
     }
 
     #[test]
     fn target_subdir_not_named_debug_or_release_is_installed() {
-        // `target/wasm32-unknown-unknown/release/otto` would put the
+        // `target/wasm32-unknown-unknown/release/savvagent` would put the
         // parent as `release` and grandparent as `wasm32-unknown-unknown`,
         // which is not `target`. Treat as installed since cross-target
         // dev builds aren't the common case the plugin guards against.
-        let exe = p("/home/u/proj/target/wasm32-unknown-unknown/release/otto");
+        let exe = p("/home/u/proj/target/wasm32-unknown-unknown/release/savvagent");
         assert_eq!(detect_from_path(&exe), InstallMethod::Installed);
     }
 
     #[test]
     fn target_directly_in_root_with_debug_is_still_dev() {
-        let exe = p("/target/debug/otto");
+        let exe = p("/target/debug/savvagent");
         assert_eq!(detect_from_path(&exe), InstallMethod::Dev);
     }
 
     #[test]
     fn bare_filename_is_installed() {
-        let exe = p("otto");
+        let exe = p("savvagent");
         assert_eq!(detect_from_path(&exe), InstallMethod::Installed);
     }
 }

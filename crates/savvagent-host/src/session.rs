@@ -6,9 +6,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use otto_mcp::ProviderClient;
-use otto_plugin::SystemPromptSegment;
-use otto_protocol::{
+use savvagent_mcp::ProviderClient;
+use savvagent_plugin::SystemPromptSegment;
+use savvagent_protocol::{
     BlockDelta, CompleteRequest, ContentBlock, Message, ProviderError, ProviderId, Role,
     StopReason, StreamEvent, ToolDef,
 };
@@ -175,7 +175,7 @@ pub enum HostError {
 #[cfg(test)]
 mod host_error_tests {
     use super::*;
-    use otto_protocol::ErrorKind;
+    use savvagent_protocol::ErrorKind;
 
     #[test]
     fn provider_error_display_includes_provider_name() {
@@ -237,7 +237,7 @@ pub enum TurnEvent {
     /// per-turn routing badge above the assistant's response.
     RouteSelected {
         /// The chosen provider for this turn.
-        provider_id: otto_protocol::ProviderId,
+        provider_id: savvagent_protocol::ProviderId,
         /// The chosen model for this turn.
         model_id: String,
         /// Why the router picked it (rendered as "Override" / "Default" today).
@@ -393,9 +393,9 @@ pub struct Host {
     /// Provider pool: keyed by [`ProviderId`], holds a [`PoolEntry`] per
     /// registered provider. Guarded by a `tokio::sync::RwLock`; guards
     /// **must never be held across an `.await` on the provider client**.
-    pool: tokio::sync::RwLock<HashMap<otto_protocol::ProviderId, PoolEntry>>,
+    pool: tokio::sync::RwLock<HashMap<savvagent_protocol::ProviderId, PoolEntry>>,
     /// The currently-active provider id. Turns are routed to this entry.
-    active_provider: tokio::sync::RwLock<otto_protocol::ProviderId>,
+    active_provider: tokio::sync::RwLock<savvagent_protocol::ProviderId>,
     /// The model id forwarded in every `CompleteRequest`. Initialized from
     /// `config.model`; updated via [`Host::set_model`] when the user runs
     /// `/model <id>`. A separate lock (not a mutable `config`) so that
@@ -404,9 +404,9 @@ pub struct Host {
     tools: Mutex<Option<Arc<ToolRegistry>>>,
     state: Mutex<SessionState>,
     system_prompt: Option<String>,
-    /// Layered permission policy: sensitive-path floor + OTTO.md
+    /// Layered permission policy: sensitive-path floor + SAVVAGENT.md
     /// front-matter rules + persisted Always/Never rules from
-    /// `~/.otto/permissions.toml` + built-in defaults. See the
+    /// `~/.savvagent/permissions.toml` + built-in defaults. See the
     /// `permissions` module docs.
     policy: PermissionPolicy,
     /// Active Layer-3 sandbox configuration. Resolved from
@@ -444,7 +444,7 @@ pub struct Host {
     /// `run_turn_inner` for one provider-round-trip. Used by
     /// [`Host::remove_provider`] in the hard-abort stage.
     turn_handles: tokio::sync::Mutex<HashMap<ProviderId, Vec<tokio::task::AbortHandle>>>,
-    /// User-edited routing rules (`~/.otto/routing.toml`). Loaded
+    /// User-edited routing rules (`~/.savvagent/routing.toml`). Loaded
     /// once at `Host::start` and swapped atomically by
     /// `reload_routing_rules`. Snapshotted (cloned) before any `.await`
     /// in `run_turn_inner`, same discipline as `active_provider` etc.
@@ -504,8 +504,8 @@ impl Host {
         // according to `config.startup_connect`. Otherwise fall back to the
         // legacy single-provider path using the rmcp HTTP transport.
         let (pool_map, active_id) = if !config.providers.is_empty() {
-            let mut map: HashMap<otto_protocol::ProviderId, PoolEntry> = HashMap::new();
-            let should_connect: Box<dyn Fn(&otto_protocol::ProviderId) -> bool> =
+            let mut map: HashMap<savvagent_protocol::ProviderId, PoolEntry> = HashMap::new();
+            let should_connect: Box<dyn Fn(&savvagent_protocol::ProviderId) -> bool> =
                 match &config.startup_connect {
                     StartupConnectPolicy::All => Box::new(|_| true),
                     StartupConnectPolicy::None => Box::new(|_| false),
@@ -573,7 +573,8 @@ impl Host {
                     Arc::new(RmcpProviderClient::connect(url).await?)
                 }
             };
-            let id = otto_protocol::ProviderId::new("default").expect("\"default\" is a valid id");
+            let id =
+                savvagent_protocol::ProviderId::new("default").expect("\"default\" is a valid id");
             let caps = ProviderCapabilities::new(
                 vec![ModelCapabilities {
                     id: config.model.clone(),
@@ -623,7 +624,7 @@ impl Host {
         // run_turn_inner can subscribe before acquiring the lease, eliminating
         // the TOCTOU window where a Force disconnect could miss the receiver.
         let cancel_signal_map: HashMap<
-            otto_protocol::ProviderId,
+            savvagent_protocol::ProviderId,
             broadcast::Sender<CancellationReason>,
         > = pool_map
             .keys()
@@ -729,7 +730,7 @@ impl Host {
         // Wrap the boxed client into an Arc-backed pool entry.
         let provider_arc: Arc<dyn ProviderClient + Send + Sync> = Arc::from(provider);
         let default_id =
-            otto_protocol::ProviderId::new("default").expect("\"default\" is a valid id");
+            savvagent_protocol::ProviderId::new("default").expect("\"default\" is a valid id");
         let caps = ProviderCapabilities::new(
             vec![ModelCapabilities {
                 id: config.model.clone(),
@@ -743,7 +744,7 @@ impl Host {
         )
         .expect("single-model caps with matching default are always valid");
         let entry = PoolEntry::new(provider_arc, caps, Vec::new(), "Default".into());
-        let mut pool_map: HashMap<otto_protocol::ProviderId, PoolEntry> = HashMap::new();
+        let mut pool_map: HashMap<savvagent_protocol::ProviderId, PoolEntry> = HashMap::new();
         pool_map.insert(default_id.clone(), entry);
 
         // Pre-create the cancel broadcast sender for the single default
@@ -851,7 +852,7 @@ impl Host {
     /// upload feature in the TUI.
     pub async fn run_turn_streaming_with_blocks(
         &self,
-        content: Vec<otto_protocol::ContentBlock>,
+        content: Vec<savvagent_protocol::ContentBlock>,
         events: mpsc::Sender<TurnEvent>,
     ) -> Result<TurnOutcome, HostError> {
         self.run_turn_inner(content, Some(events)).await
@@ -905,13 +906,13 @@ impl Host {
     /// optimistic `/model` selection".
     pub async fn list_models(
         &self,
-    ) -> Result<otto_protocol::ListModelsResponse, otto_protocol::ProviderError> {
+    ) -> Result<savvagent_protocol::ListModelsResponse, savvagent_protocol::ProviderError> {
         let lease = {
             let active = self.active_provider.read().await.clone();
             let pool = self.pool.read().await;
             let Some(entry) = pool.get(&active) else {
-                return Err(otto_protocol::ProviderError {
-                    kind: otto_protocol::ErrorKind::Internal,
+                return Err(savvagent_protocol::ProviderError {
+                    kind: savvagent_protocol::ErrorKind::Internal,
                     message: "no active provider in pool".into(),
                     retry_after_ms: None,
                     provider_code: None,
@@ -925,7 +926,7 @@ impl Host {
 
     async fn run_turn_inner(
         &self,
-        user_content: Vec<otto_protocol::ContentBlock>,
+        user_content: Vec<savvagent_protocol::ContentBlock>,
         events: Option<mpsc::Sender<TurnEvent>>,
     ) -> Result<TurnOutcome, HostError> {
         // Publish the events channel (if any) for the lazy bash-net
@@ -1089,7 +1090,7 @@ impl Host {
         let mut iterations: u32 = 0;
         let want_stream = events.is_some();
 
-        // Compose the per-turn system prompt: base (default + OTTO.md +
+        // Compose the per-turn system prompt: base (default + SAVVAGENT.md +
         // embedder override) with plugin-contributed segments appended, minus
         // any segments suppressed by the slash dispatcher for this turn.
         // The suppression list is consumed here (cleared via `take`) so stale
@@ -1845,7 +1846,7 @@ impl Host {
     /// Persist a user-recorded Always/Never decision via the policy.
     ///
     /// Builds an [`crate::permissions::ArgPattern`] from `(tool_name, args)`
-    /// and writes through to `~/.otto/permissions.toml`. Subsequent
+    /// and writes through to `~/.savvagent/permissions.toml`. Subsequent
     /// matching calls — in this session and future ones — short-circuit
     /// the modal. I/O errors are logged but not surfaced; the in-memory
     /// rule update still wins immediately.
@@ -1859,7 +1860,7 @@ impl Host {
             tracing::warn!(
                 tool = tool_name,
                 error = %e,
-                "failed to persist permission rule to ~/.otto/permissions.toml",
+                "failed to persist permission rule to ~/.savvagent/permissions.toml",
             );
         }
     }
@@ -2053,7 +2054,7 @@ impl Host {
     }
 
     /// The currently-active provider id. Turns are routed to this entry.
-    pub async fn active_provider(&self) -> otto_protocol::ProviderId {
+    pub async fn active_provider(&self) -> savvagent_protocol::ProviderId {
         self.active_provider.read().await.clone()
     }
 
@@ -2070,7 +2071,9 @@ impl Host {
     /// Snapshot every connected provider's `(id, capabilities)`. Used by
     /// the TUI's `/model` picker to show models across the whole pool,
     /// not just the active provider's catalog.
-    pub async fn pool_snapshot(&self) -> Vec<(otto_protocol::ProviderId, ProviderCapabilities)> {
+    pub async fn pool_snapshot(
+        &self,
+    ) -> Vec<(savvagent_protocol::ProviderId, ProviderCapabilities)> {
         let pool = self.pool.read().await;
         pool.iter()
             .map(|(id, entry)| (id.clone(), entry.capabilities().clone()))
@@ -2082,14 +2085,14 @@ impl Host {
     /// This is the pool-safe alternative to rebuilding the host: the pool
     /// itself is untouched; only the model field sent to the provider changes.
     /// The caller is responsible for persisting the choice to
-    /// `~/.otto/models.toml` via `models_pref::save_for_provider`.
+    /// `~/.savvagent/models.toml` via `models_pref::save_for_provider`.
     pub async fn set_model(&self, model: String) {
         *self.current_model.write().await = model;
     }
 
     /// Whether `id` is currently registered (and connected) in the pool.
     pub async fn is_connected(&self, id: &str) -> bool {
-        let Ok(pid) = otto_protocol::ProviderId::new(id) else {
+        let Ok(pid) = savvagent_protocol::ProviderId::new(id) else {
             return false;
         };
         self.pool.read().await.contains_key(&pid)
@@ -2126,7 +2129,7 @@ impl Host {
     /// add it fresh if it isn't registered yet. Used by `/connect`'s re-key
     /// flow: swaps in a client built from a newly-submitted credential for an
     /// already-connected provider, without requiring a manual `/disconnect`
-    /// first. See `savvagent/otto#179`.
+    /// first. See `savvagent/savvy-cli#179`.
     ///
     /// The stale entry (if present) is removed with [`DisconnectMode::Force`]
     /// before the new one is inserted — not `Drain` — because this method is
@@ -2182,7 +2185,7 @@ impl Host {
     /// Returns [`PoolError::NotRegistered`] if `id` is not in the pool.
     pub async fn remove_provider(
         &self,
-        id: &otto_protocol::ProviderId,
+        id: &savvagent_protocol::ProviderId,
         mode: DisconnectMode,
     ) -> Result<(), PoolError> {
         // Remove the entry from the pool immediately so new turns can't
@@ -2336,7 +2339,7 @@ impl Host {
     #[doc(hidden)]
     pub async fn acquire_lease_for_test(
         &self,
-        id: &otto_protocol::ProviderId,
+        id: &savvagent_protocol::ProviderId,
     ) -> Result<ProviderLease, PoolError> {
         let pool = self.pool.read().await;
         let entry = pool
@@ -2508,7 +2511,7 @@ fn bootstrap_bash_net_resolver() -> BashNetResolverHandle {
 
 /// Build the three-layer system prompt for a freshly-connected host:
 /// default-prompt (optional) → embedder override (optional) →
-/// `OTTO.md` body (optional). The default-prompt layer reads
+/// `SAVVAGENT.md` body (optional). The default-prompt layer reads
 /// `tools.bash_available()` so the rendered shell-capability paragraph
 /// reflects what the host actually wired.
 fn build_layered_system_prompt(config: &HostConfig, tools: &ToolRegistry) -> Option<String> {
@@ -2528,11 +2531,11 @@ fn build_layered_system_prompt(config: &HostConfig, tools: &ToolRegistry) -> Opt
     } else {
         None
     };
-    let otto_md_body = project::parse_otto_md(&config.project_root).body;
+    let savvagent_md_body = project::parse_savvagent_md(&config.project_root).body;
     project::layered_prompt(
         default_prompt_text.as_deref(),
         config.system_prompt.as_deref(),
-        otto_md_body.as_deref(),
+        savvagent_md_body.as_deref(),
     )
 }
 
@@ -2805,8 +2808,8 @@ mod policy_tests {
     use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
 
     use async_trait::async_trait;
-    use otto_mcp::ProviderClient;
-    use otto_protocol::{
+    use savvagent_mcp::ProviderClient;
+    use savvagent_protocol::{
         CompleteRequest, CompleteResponse, ContentBlock, ProviderError, Role, StopReason,
         StreamEvent, Usage,
     };
@@ -2872,7 +2875,7 @@ mod policy_tests {
     }
 
     fn config_no_tools() -> HostConfig {
-        let project_root = std::env::temp_dir().join("otto-policy-test");
+        let project_root = std::env::temp_dir().join("savvagent-policy-test");
         HostConfig::new(
             ProviderEndpoint::StreamableHttp {
                 url: "inproc://test".into(),
@@ -2881,7 +2884,7 @@ mod policy_tests {
         )
         .with_project_root(project_root.clone())
         // Use a transient (in-memory only) policy so tests don't touch the
-        // real `~/.otto/permissions.toml`.
+        // real `~/.savvagent/permissions.toml`.
         .with_policy(PermissionPolicy::transient(project_root))
     }
 
@@ -3032,7 +3035,7 @@ mod policy_tests {
         // lazy-bash dispatch path runs exactly this code on every call.
         let provider: Box<dyn ProviderClient + Send + Sync> =
             Box::new(ScriptedProvider::new("noop", json!({})));
-        let project_root = std::env::temp_dir().join("otto-lazy-bash-test");
+        let project_root = std::env::temp_dir().join("savvagent-lazy-bash-test");
         let config = HostConfig::new(
             ProviderEndpoint::StreamableHttp {
                 url: "inproc://test".into(),
@@ -3123,7 +3126,7 @@ mod policy_tests {
 
         let provider: Box<dyn ProviderClient + Send + Sync> =
             Box::new(ScriptedProvider::new("noop", json!({})));
-        let project_root = std::env::temp_dir().join("otto-per-call-override-test");
+        let project_root = std::env::temp_dir().join("savvagent-per-call-override-test");
         let config = HostConfig::new(
             ProviderEndpoint::StreamableHttp {
                 url: "inproc://test".into(),
@@ -3519,11 +3522,11 @@ mod policy_tests {
             .as_ref()
             .expect("system prompt must be Some when default is enabled");
         assert!(
-            system.contains("# Otto default prompt"),
+            system.contains("# Savvagent default prompt"),
             "missing default heading in:\n{system}"
         );
-        assert!(system.contains("You are Otto"));
-        assert!(system.contains("Otto version: 9.9.9"));
+        assert!(system.contains("You are Savvagent"));
+        assert!(system.contains("Savvagent version: 9.9.9"));
     }
 
     #[tokio::test]
@@ -3549,14 +3552,14 @@ mod policy_tests {
         let system = captured.first().expect("at least one completion captured");
         assert!(
             system.is_none(),
-            "expected None system when default disabled with no override + no OTTO.md, got: {system:?}"
+            "expected None system when default disabled with no override + no SAVVAGENT.md, got: {system:?}"
         );
     }
 
     #[tokio::test]
-    async fn host_start_default_plus_otto_md_composes_in_order() {
+    async fn host_start_default_plus_savvagent_md_composes_in_order() {
         let d = tempfile::tempdir().unwrap();
-        std::fs::write(d.path().join("OTTO.md"), "BODY_TEXT\n").unwrap();
+        std::fs::write(d.path().join("SAVVAGENT.md"), "BODY_TEXT\n").unwrap();
         let config = HostConfig::new(
             ProviderEndpoint::StreamableHttp {
                 url: "inproc://test".into(),
@@ -3574,9 +3577,9 @@ mod policy_tests {
 
         let captured = captured.lock().unwrap();
         let system = captured.first().unwrap().as_ref().unwrap();
-        let i_default = system.find("# Otto default prompt").expect(system);
+        let i_default = system.find("# Savvagent default prompt").expect(system);
         let i_body = system
-            .find("# Project context (from OTTO.md)")
+            .find("# Project context (from SAVVAGENT.md)")
             .expect(system);
         assert!(i_default < i_body, "{system}");
         assert!(system.contains("BODY_TEXT"));
@@ -3586,7 +3589,7 @@ mod policy_tests {
     async fn host_start_with_system_prompt_attaches_host_override_section() {
         // `HostConfig::system_prompt = Some("...")` should appear in
         // the rendered prompt as the middle layer (between default and
-        // OTTO.md body). Pins the override-layer wiring through
+        // SAVVAGENT.md body). Pins the override-layer wiring through
         // the real `build_layered_system_prompt` path.
         let d = tempfile::tempdir().unwrap();
         let mut config = HostConfig::new(
@@ -3607,7 +3610,7 @@ mod policy_tests {
 
         let captured = captured.lock().unwrap();
         let system = captured.first().unwrap().as_ref().unwrap();
-        let i_default = system.find("# Otto default prompt").expect(system);
+        let i_default = system.find("# Savvagent default prompt").expect(system);
         let i_override = system.find("# Host override").expect(system);
         assert!(i_default < i_override, "{system}");
         assert!(system.contains("OVERRIDE_PAYLOAD"));
@@ -3638,11 +3641,11 @@ mod policy_tests {
         let captured = captured.lock().unwrap();
         let system = captured.first().unwrap().as_ref().unwrap();
         assert!(
-            system.contains("Otto host crate version:"),
+            system.contains("Savvagent host crate version:"),
             "expected host-crate fallback label, got:\n{system}"
         );
         assert!(
-            !system.contains("Otto version:"),
+            !system.contains("Savvagent version:"),
             "App-version label leaked when no embedder version was set: {system}"
         );
     }
@@ -3658,7 +3661,7 @@ mod policy_tests {
     #[tokio::test]
     async fn build_layered_system_prompt_helper_composes_all_three_layers() {
         let d = tempfile::tempdir().unwrap();
-        std::fs::write(d.path().join("OTTO.md"), "PROJECT_BODY\n").unwrap();
+        std::fs::write(d.path().join("SAVVAGENT.md"), "PROJECT_BODY\n").unwrap();
         let mut config = HostConfig::new(
             ProviderEndpoint::StreamableHttp {
                 url: "inproc://test".into(),
@@ -3690,9 +3693,9 @@ mod policy_tests {
 
         // All three layer headings present.
         for h in &[
-            "# Otto default prompt",
+            "# Savvagent default prompt",
             "# Host override",
-            "# Project context (from OTTO.md)",
+            "# Project context (from SAVVAGENT.md)",
         ] {
             assert!(prompt.contains(h), "missing heading {h} in:\n{prompt}");
         }
@@ -3700,7 +3703,7 @@ mod policy_tests {
         assert!(prompt.contains("MIDDLE_LAYER"));
         assert!(prompt.contains("PROJECT_BODY"));
         // Default-section content reflects the embedder version label.
-        assert!(prompt.contains("Otto version: 7.7.7"));
+        assert!(prompt.contains("Savvagent version: 7.7.7"));
         // Bash isn't wired in this fixture, but the registry always
         // advertises the synthetic `read_resource` tool, so the affordances
         // section renders the populated branch rather than the no-tools one.
@@ -3745,7 +3748,7 @@ mod policy_tests {
             }
         }
 
-        let provider: Box<dyn otto_mcp::ProviderClient + Send + Sync> =
+        let provider: Box<dyn savvagent_mcp::ProviderClient + Send + Sync> =
             Box::new(ScriptedProvider::new("noop", serde_json::json!({})));
         let host = Host::with_components(config_no_tools(), provider)
             .await
@@ -3770,7 +3773,7 @@ mod policy_tests {
             }
         }
 
-        let provider: Box<dyn otto_mcp::ProviderClient + Send + Sync> =
+        let provider: Box<dyn savvagent_mcp::ProviderClient + Send + Sync> =
             Box::new(ScriptedProvider::new("noop", serde_json::json!({})));
         let host = Host::with_components(config_no_tools(), provider)
             .await
@@ -3811,7 +3814,7 @@ mod policy_tests {
         // spawning any task. Construct a fresh host to verify the
         // no-gate code path directly (rather than relying on the gate
         // being unset on the existing host).
-        let provider2: Box<dyn otto_mcp::ProviderClient + Send + Sync> =
+        let provider2: Box<dyn savvagent_mcp::ProviderClient + Send + Sync> =
             Box::new(ScriptedProvider::new("noop", serde_json::json!({})));
         let host_no_gate = Host::with_components(config_no_tools(), provider2)
             .await
@@ -3826,8 +3829,8 @@ mod policy_tests {
 #[cfg(test)]
 mod list_models_tests {
     use async_trait::async_trait;
-    use otto_mcp::{InProcessProviderClient, ProviderClient, ProviderHandler, StreamEmitter};
-    use otto_protocol::{
+    use savvagent_mcp::{InProcessProviderClient, ProviderClient, ProviderHandler, StreamEmitter};
+    use savvagent_protocol::{
         CompleteRequest, CompleteResponse, ErrorKind, ListModelsResponse, ModelInfo, ProviderError,
     };
 
@@ -3882,7 +3885,7 @@ mod list_models_tests {
     }
 
     fn config() -> HostConfig {
-        let project_root = std::env::temp_dir().join("otto-list-models-test");
+        let project_root = std::env::temp_dir().join("savvagent-list-models-test");
         HostConfig::new(
             ProviderEndpoint::StreamableHttp {
                 url: "inproc://test".into(),
@@ -3926,8 +3929,8 @@ mod list_models_tests {
 #[cfg(test)]
 mod transcript_tests {
     use async_trait::async_trait;
-    use otto_mcp::ProviderClient;
-    use otto_protocol::{
+    use savvagent_mcp::ProviderClient;
+    use savvagent_protocol::{
         CompleteRequest, CompleteResponse, ContentBlock, Message, ProviderError, Role, StopReason,
         Usage,
     };
@@ -4287,7 +4290,7 @@ mod transcript_tests {
     /// image-attachment UI will use to submit image-bearing turns.
     #[tokio::test]
     async fn run_turn_streaming_with_blocks_pushes_user_message_verbatim() {
-        use otto_protocol::{ImageSource, MediaType};
+        use savvagent_protocol::{ImageSource, MediaType};
         let dir = tempdir().unwrap();
         let host = Host::with_components(
             tmp_config(dir.path()),

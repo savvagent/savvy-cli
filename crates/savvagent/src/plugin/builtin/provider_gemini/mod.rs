@@ -4,11 +4,11 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otto_host::{
+use savvagent_host::{
     CostTier, ModelAlias, ModelCapabilities, ProviderCapabilities, ProviderRegistration,
 };
-use otto_mcp::{InProcessProviderClient, ProviderClient};
-use otto_plugin::{
+use savvagent_mcp::{InProcessProviderClient, ProviderClient};
+use savvagent_plugin::{
     Contributions, Effect, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
     PluginKind, ProviderId, ProviderSpec, Region, SlashSpec, SlotSpec, StyledLine, StyledSpan,
     TextMods, ThemeColor,
@@ -129,7 +129,7 @@ impl ProviderGeminiPlugin {
                 }
             };
         let reg = ProviderRegistration::new(
-            otto_protocol::ProviderId::new(PROVIDER_ID)
+            savvagent_protocol::ProviderId::new(PROVIDER_ID)
                 .expect("PROVIDER_ID is a valid provider id"),
             DISPLAY_NAME,
             client,
@@ -230,7 +230,7 @@ impl Plugin for ProviderGeminiPlugin {
         // never connect silently. The previous `!rekey && stored key works`
         // shortcut connected immediately with no discoverable, terminal-
         // reliable way to change the key in the same session. See
-        // savvagent/otto#146 (reopened) and this file's design spec.
+        // savvagent/savvy-cli#146 (reopened) and this file's design spec.
         Ok(vec![Effect::PromptApiKey {
             provider_id: ProviderId::new(PROVIDER_ID).expect("valid"),
         }])
@@ -295,7 +295,7 @@ mod tests {
     async fn no_creds_emits_prompt_api_key() {
         use_mock_keyring();
         rust_i18n::set_locale("en");
-        let _ = keyring::Entry::new("otto", PROVIDER_ID).map(|e| e.delete_credential());
+        let _ = keyring::Entry::new("savvagent", PROVIDER_ID).map(|e| e.delete_credential());
 
         let mut p = ProviderGeminiPlugin::new();
         let effs = p.handle_slash("connect gemini", vec![]).await.unwrap();
@@ -310,7 +310,7 @@ mod tests {
 
     /// The picker dispatches `connect gemini` even with a stored key — this must
     /// now open the modal (confirm-or-replace), never register silently. See
-    /// savvagent/otto#146 (reopened): the old shortcut connected immediately
+    /// savvagent/savvy-cli#146 (reopened): the old shortcut connected immediately
     /// with no reliable, discoverable way to change the key in-session.
     #[tokio::test]
     #[serial_test::serial]
@@ -318,8 +318,8 @@ mod tests {
         use_mock_keyring();
         rust_i18n::set_locale("en");
 
-        let _ = keyring::Entry::new("otto", PROVIDER_ID).map(|e| e.delete_credential());
-        let _ = keyring::Entry::new("otto", PROVIDER_ID).map(|e| e.set_password("test-key"));
+        let _ = keyring::Entry::new("savvagent", PROVIDER_ID).map(|e| e.delete_credential());
+        let _ = keyring::Entry::new("savvagent", PROVIDER_ID).map(|e| e.set_password("test-key"));
 
         let mut p = ProviderGeminiPlugin::new();
         let effs = p.handle_slash("connect gemini", vec![]).await.unwrap();
@@ -338,7 +338,7 @@ mod tests {
             "must not register without user confirmation; got effects: {effs:?}"
         );
 
-        let _ = keyring::Entry::new("otto", PROVIDER_ID).map(|e| e.delete_credential());
+        let _ = keyring::Entry::new("savvagent", PROVIDER_ID).map(|e| e.delete_credential());
         rust_i18n::set_locale("en");
     }
 
@@ -353,10 +353,10 @@ mod tests {
 
         // Clear anything a prior test (or a panicked-before-cleanup run)
         // left behind so the assertion below depends only on our setup.
-        let _ = keyring::Entry::new("otto", PROVIDER_ID).map(|e| e.delete_credential());
+        let _ = keyring::Entry::new("savvagent", PROVIDER_ID).map(|e| e.delete_credential());
         // Gemini plugin doesn't expose with_test_client; install a keyring
         // entry and verify --rekey overrides the silent-connect path.
-        let _ = keyring::Entry::new("otto", PROVIDER_ID).map(|e| e.set_password("test-key"));
+        let _ = keyring::Entry::new("savvagent", PROVIDER_ID).map(|e| e.set_password("test-key"));
 
         let mut p = ProviderGeminiPlugin::new();
         let effs = p
@@ -369,7 +369,7 @@ mod tests {
             "--rekey must open the modal even with a stored key; got {effs:?}"
         );
 
-        let _ = keyring::Entry::new("otto", PROVIDER_ID).map(|e| e.delete_credential());
+        let _ = keyring::Entry::new("savvagent", PROVIDER_ID).map(|e| e.delete_credential());
         rust_i18n::set_locale("en");
     }
 
@@ -391,8 +391,8 @@ mod tests {
     fn render_slot_marks_active_provider() {
         rust_i18n::set_locale("en");
         use async_trait::async_trait;
-        use otto_mcp::ProviderClient;
-        use otto_protocol::{
+        use savvagent_mcp::ProviderClient;
+        use savvagent_protocol::{
             CompleteRequest, CompleteResponse, ListModelsResponse, ProviderError, StreamEvent,
         };
         use tokio::sync::mpsc;

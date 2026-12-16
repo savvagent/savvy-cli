@@ -7,8 +7,6 @@ use crate::providers::{
     PROVIDER_SELECTOR_DISCOVERABILITY_THRESHOLD, ProviderSpec, effective_providers,
 };
 use crate::splash;
-use otto_host::ToolCallStatus;
-use otto_plugin::ContentBlockId;
 use ratatui::{
     Frame,
     buffer::Buffer,
@@ -20,6 +18,8 @@ use ratatui::{
         Wrap,
     },
 };
+use savvagent_host::ToolCallStatus;
+use savvagent_plugin::ContentBlockId;
 use tui_spinner::CircleSpinner;
 
 /// Rows reserved in the conversation paragraph for each `Entry::Canvas`
@@ -34,21 +34,21 @@ const CANVAS_RESERVED_ROWS: u16 = 12;
 #[derive(Debug, Clone)]
 pub struct ToolEntryRender {
     /// Spans for the arguments line.
-    pub arg_spans: Vec<otto_plugin::StyledSpan>,
+    pub arg_spans: Vec<savvagent_plugin::StyledSpan>,
     /// Spans for the result line; `None` while the tool call is in flight.
-    pub result_spans: Option<Vec<otto_plugin::StyledSpan>>,
+    pub result_spans: Option<Vec<savvagent_plugin::StyledSpan>>,
 }
 
 /// Pre-computed plugin slot output for one render frame. Built async from
 /// `compute_home_frame_data` before `terminal.draw` runs so the draw closure
 /// stays synchronous and never touches plugin mutexes.
 pub struct HomeFrameData {
-    pub banner: Vec<otto_plugin::StyledLine>,
-    pub tips: Vec<otto_plugin::StyledLine>,
-    pub footer_left: Vec<otto_plugin::StyledLine>,
-    pub footer_center: Vec<otto_plugin::StyledLine>,
+    pub banner: Vec<savvagent_plugin::StyledLine>,
+    pub tips: Vec<savvagent_plugin::StyledLine>,
+    pub footer_left: Vec<savvagent_plugin::StyledLine>,
+    pub footer_center: Vec<savvagent_plugin::StyledLine>,
     pub footer_center_turn_line: Option<usize>,
-    pub footer_right: Vec<otto_plugin::StyledLine>,
+    pub footer_right: Vec<savvagent_plugin::StyledLine>,
     /// One entry per `Entry::Tool` in `app.entries`, in order. The Nth
     /// `Entry::Tool` encountered while iterating `app.entries` maps to the
     /// Nth element of this vec.
@@ -129,8 +129,8 @@ pub async fn compute_home_frame_data(app: &crate::app::App, area: Rect) -> HomeF
 
 async fn render_footer_center_slot(
     router: &crate::plugin::slots::SlotRouter<'_>,
-    region: otto_plugin::Region,
-) -> (Vec<otto_plugin::StyledLine>, Option<usize>) {
+    region: savvagent_plugin::Region,
+) -> (Vec<savvagent_plugin::StyledLine>, Option<usize>) {
     let mut out = Vec::new();
     let mut turn_line_idx = None;
     for pid in router.contributors("home.footer.center") {
@@ -195,7 +195,7 @@ async fn compute_tool_entries(
         };
         let arg_spans = match tool_router.summarize_call(name, args).await {
             Some(spans) => spans,
-            None => otto_plugin::styled::json_spans(args),
+            None => savvagent_plugin::styled::json_spans(args),
         };
         let result_spans = match result_text {
             None => None,
@@ -203,8 +203,8 @@ async fn compute_tool_entries(
                 let spans = match tool_router.summarize_result(name, text).await {
                     Some(spans) => spans,
                     None => match serde_json::from_str::<serde_json::Value>(text) {
-                        Ok(v) => otto_plugin::styled::json_spans(&v),
-                        Err(_) => vec![otto_plugin::StyledSpan::muted(text.clone())],
+                        Ok(v) => savvagent_plugin::styled::json_spans(&v),
+                        Err(_) => vec![savvagent_plugin::StyledSpan::muted(text.clone())],
                     },
                 };
                 Some(spans)
@@ -273,13 +273,13 @@ pub fn render(
         .unwrap_or_default();
     let header_text = if app.connected {
         format!(
-            "Otto — {} · {}{}",
+            "Savvagent — {} · {}{}",
             app.active_provider_id.unwrap_or("?"),
             app.model,
             resumed_label,
         )
     } else {
-        "Otto — disconnected · type /connect".to_string()
+        "Savvagent — disconnected · type /connect".to_string()
     };
     let header_color = if app.connected {
         palette.accent
@@ -363,7 +363,7 @@ pub fn render(
     }
 
     // Footer row — see `compose_footer_line` for the join semantics.
-    let separator = otto_plugin::StyledSpan::muted(" · ");
+    let separator = savvagent_plugin::StyledSpan::muted(" · ");
     let footer_center = footer_center_lines(
         &frame_data.footer_center,
         frame_data.footer_center_turn_line,
@@ -635,7 +635,7 @@ fn render_transcript_picker(app: &App, frame: &mut Frame, area: Rect, palette: P
     frame.render_widget(Clear, popup);
 
     if app.transcript_entries.is_empty() {
-        let body = Paragraph::new("No transcripts found in ~/.otto/transcripts/")
+        let body = Paragraph::new("No transcripts found in ~/.savvagent/transcripts/")
             .style(palette.base_style())
             .block(
                 Block::default()
@@ -1298,7 +1298,7 @@ fn bottom_sheet_rect(area: Rect, input_top: u16, height: u16) -> Rect {
 }
 
 /// Paint a plugin-provided screen over `area`, using the screen's declared
-/// [`otto_plugin::ScreenLayout`] to position it.
+/// [`savvagent_plugin::ScreenLayout`] to position it.
 ///
 /// For `CenteredModal`, the host draws the border and title so the
 /// screen's `render` output fills the inner content area.
@@ -1316,8 +1316,8 @@ fn bottom_sheet_rect(area: Rect, input_top: u16, height: u16) -> Rect {
 /// Day, …) look like floating text rather than a popup.
 struct ActiveScreen<'a> {
     id: &'a str,
-    screen: &'a dyn otto_plugin::Screen,
-    layout: &'a otto_plugin::ScreenLayout,
+    screen: &'a dyn savvagent_plugin::Screen,
+    layout: &'a savvagent_plugin::ScreenLayout,
 }
 
 fn paint_screen(
@@ -1328,7 +1328,7 @@ fn paint_screen(
     palette: Palette,
     splash_sandbox: &crate::splash::SandboxSplashState,
 ) {
-    use otto_plugin::ScreenLayout;
+    use savvagent_plugin::ScreenLayout;
 
     match active_screen.layout {
         ScreenLayout::Fullscreen { .. } => {
@@ -1522,7 +1522,7 @@ fn compose_footer_ratatui_line<const N: usize>(
 }
 
 fn footer_center_lines(
-    center: &[otto_plugin::StyledLine],
+    center: &[savvagent_plugin::StyledLine],
     turn_line_idx: Option<usize>,
     active_turn_id: Option<u32>,
     pending_turn_id: Option<u32>,
@@ -1541,13 +1541,13 @@ fn footer_center_lines(
                 busy_turn_id.is_some() && Some(idx) == turn_line_idx && !line.spans.is_empty();
             let mut line = if rewrite_for_pending && !line.spans.is_empty() {
                 crate::plugin::convert::styled_line_to_ratatui(
-                    otto_plugin::StyledLine::colored(
+                    savvagent_plugin::StyledLine::colored(
                         rust_i18n::t!(
                             "footer.turn-working",
                             id = pending_turn_id.expect("checked is_some above")
                         )
                         .to_string(),
-                        otto_plugin::ThemeColor::Accent,
+                        savvagent_plugin::ThemeColor::Accent,
                     ),
                     &palette,
                 )
@@ -1672,10 +1672,10 @@ mod tests {
     use crate::app::App;
     use crate::plugin::builtin::themes::catalog::Theme;
     use async_trait::async_trait;
-    use otto_plugin::{
+    use ratatui::{Terminal, backend::TestBackend};
+    use savvagent_plugin::{
         Effect, KeyEventPortable, PluginError, Region, Screen, ScreenLayout, StyledLine, ThemeColor,
     };
-    use ratatui::{Terminal, backend::TestBackend};
     use std::path::PathBuf;
 
     fn rline(text: &str) -> Line<'static> {
@@ -1788,7 +1788,7 @@ mod tests {
     #[tokio::test]
     async fn palette_sheet_paints_no_filter_header() {
         use crate::plugin::builtin::command_palette::screen::{PaletteCommand, PaletteScreen};
-        use otto_plugin::KeyCodePortable;
+        use savvagent_plugin::KeyCodePortable;
 
         let cmd = |name: &str| PaletteCommand {
             name: name.into(),
@@ -1806,7 +1806,7 @@ mod tests {
         screen
             .on_key(KeyEventPortable {
                 code: KeyCodePortable::Char('c'),
-                modifiers: otto_plugin::KeyMods::default(),
+                modifiers: savvagent_plugin::KeyMods::default(),
             })
             .await
             .expect("palette handles a char key");
@@ -1847,7 +1847,7 @@ mod tests {
     #[tokio::test]
     async fn palette_selected_row_paints_above_the_tips_row_when_scrolled() {
         use crate::plugin::builtin::command_palette::screen::{PaletteCommand, PaletteScreen};
-        use otto_plugin::KeyCodePortable;
+        use savvagent_plugin::KeyCodePortable;
 
         let mut screen = PaletteScreen::with_commands(
             (0..30)
@@ -1862,7 +1862,7 @@ mod tests {
             screen
                 .on_key(KeyEventPortable {
                     code: KeyCodePortable::Down,
-                    modifiers: otto_plugin::KeyMods::default(),
+                    modifiers: savvagent_plugin::KeyMods::default(),
                 })
                 .await
                 .expect("palette handles Down");
@@ -2001,7 +2001,7 @@ mod tests {
     #[tokio::test]
     async fn palette_with_no_matches_paints_an_empty_state() {
         use crate::plugin::builtin::command_palette::screen::{PaletteCommand, PaletteScreen};
-        use otto_plugin::KeyCodePortable;
+        use savvagent_plugin::KeyCodePortable;
 
         let mut screen = PaletteScreen::with_commands(vec![PaletteCommand {
             name: "clear".into(),
@@ -2012,7 +2012,7 @@ mod tests {
             screen
                 .on_key(KeyEventPortable {
                     code: KeyCodePortable::Char(ch),
-                    modifiers: otto_plugin::KeyMods::default(),
+                    modifiers: savvagent_plugin::KeyMods::default(),
                 })
                 .await
                 .expect("palette handles a char key");

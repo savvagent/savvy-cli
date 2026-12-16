@@ -1,8 +1,8 @@
-use otto_host::HttpAuth;
 use rmcp::transport::auth::{
     AuthClient, AuthError, AuthorizationManager, AuthorizationMetadata, CredentialStore,
     InMemoryStateStore, OAuthClientConfig, OAuthTokenResponse, StoredCredentials,
 };
+use savvagent_host::HttpAuth;
 use serde::{Deserialize, Serialize};
 use tokio::net::TcpListener;
 use tokio::sync::{Mutex, oneshot};
@@ -1027,7 +1027,7 @@ impl PendingMcpOAuthSession {
                 })?
                 .map_err(|err| format!("oauth token exchange failed: {err}"))?;
                 Ok(PollAuthorizationResult::Completed {
-                    message: "OAuth authorization completed. Restart otto to use the server."
+                    message: "OAuth authorization completed. Restart savvagent to use the server."
                         .into(),
                 })
             }
@@ -1304,7 +1304,7 @@ async fn build_registered_client(
     let redirect_uri = listener.redirect_uri.clone();
     let client = match perform_dynamic_client_registration(
         registration_endpoint,
-        &format!("Otto MCP ({server_name})"),
+        &format!("Savvagent MCP ({server_name})"),
         &redirect_uri,
         &requested_scopes,
         timeout,
@@ -1426,7 +1426,7 @@ async fn start_callback_listener(
                 (
                     axum::http::StatusCode::OK,
                     [(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8")],
-                    "Otto received the OAuth callback. You can return to the terminal.",
+                    "Savvagent received the OAuth callback. You can return to the terminal.",
                 )
             },
         ),
@@ -1579,7 +1579,7 @@ mod tests {
     fn stored_secret(issuer: &str) -> StoredMcpOAuthSecret {
         StoredMcpOAuthSecret {
             issuer: issuer.to_string(),
-            client_id: "otto-client".into(),
+            client_id: "savvagent-client".into(),
             client_secret: None,
             redirect_uri: "http://127.0.0.1:43111/oauth/callback".into(),
             authorization_endpoint: Some(format!("{issuer}/authorize")),
@@ -1957,7 +1957,7 @@ mod tests {
         let (addr, handle) = spawn_oauth_server(Arc::clone(&captured)).await;
         let response = perform_dynamic_client_registration(
             &format!("http://127.0.0.1:{}/issuer/register", addr.port()),
-            "Otto MCP (demo)",
+            "Savvagent MCP (demo)",
             "http://127.0.0.1:43111/oauth/callback",
             &[String::from("mcp.read")],
             StdDuration::from_secs(5),

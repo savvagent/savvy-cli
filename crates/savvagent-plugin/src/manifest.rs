@@ -32,7 +32,7 @@ pub struct Manifest {
 pub enum PluginKind {
     /// Cannot be disabled by the user. Greyed-out in the plugin manager screen.
     Core,
-    /// User-toggleable. Persists across runs via `~/.otto/plugins.toml`.
+    /// User-toggleable. Persists across runs via `~/.savvagent/plugins.toml`.
     Optional,
 }
 
@@ -65,7 +65,7 @@ pub struct Contributions {
     pub tool_summaries: Vec<ToolSummarySpec>,
     /// System-prompt segments this plugin contributes. Composed into
     /// the model's `system` field after the host's default prompt and
-    /// project context (see `otto-host::default_prompt`).
+    /// project context (see `savvagent-host::default_prompt`).
     pub prompt_segments: Vec<SystemPromptSegment>,
     /// Content renderers this plugin provides. Each spec declares the
     /// SPP `ContentBlock` type tag this plugin handles via

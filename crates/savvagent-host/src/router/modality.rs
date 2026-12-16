@@ -16,7 +16,7 @@
 //! image-bearing turn likely won't succeed. Cross-provider routing is
 //! the explicit opt-in via Phase 5's user rules.
 
-use otto_protocol::{ContentBlock, Message, ProviderId, Role};
+use savvagent_protocol::{ContentBlock, Message, ProviderId, Role};
 
 use crate::capabilities::ModelCapabilities;
 use crate::router::ProviderView;
@@ -188,8 +188,8 @@ mod tests {
                     text: "what is this?".into(),
                 },
                 ContentBlock::Image {
-                    source: otto_protocol::ImageSource::Base64 {
-                        media_type: otto_protocol::MediaType::Png,
+                    source: savvagent_protocol::ImageSource::Base64 {
+                        media_type: savvagent_protocol::MediaType::Png,
                         data: "AAAA".into(),
                     },
                 },
@@ -210,8 +210,8 @@ mod tests {
             Message {
                 role: Role::User,
                 content: vec![ContentBlock::Image {
-                    source: otto_protocol::ImageSource::Base64 {
-                        media_type: otto_protocol::MediaType::Png,
+                    source: savvagent_protocol::ImageSource::Base64 {
+                        media_type: savvagent_protocol::MediaType::Png,
                         data: "AAAA".into(),
                     },
                 }],

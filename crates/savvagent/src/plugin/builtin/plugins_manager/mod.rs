@@ -4,7 +4,7 @@
 //! the runtime populates its row list from the registry + manifests after
 //! the empty screen is pushed (see `apply_effects::open_screen`). Toggles
 //! flow back through [`Effect::TogglePlugin`], which the runtime persists
-//! to `~/.otto/plugins.toml`.
+//! to `~/.savvagent/plugins.toml`.
 
 pub mod install;
 pub mod persistence;
@@ -14,11 +14,11 @@ pub mod trust_modal;
 use std::path::{Path, PathBuf};
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, Screen, ScreenArgs,
     ScreenLayout, ScreenSpec, SlashSpec,
 };
-use otto_plugin_wasm::trust::TrustFile;
+use savvagent_plugin_wasm::trust::TrustFile;
 
 use install::push_note;
 use screen::PluginsManagerScreen;
@@ -202,7 +202,7 @@ fn remove_cmd(args: &[String], home: &Path) -> Result<Vec<Effect>, PluginError> 
     // Try both user-scope locations. We don't touch project-scope dirs
     // because they're checked in; the user can delete those directly.
     let candidates: [PathBuf; 2] = [
-        home.join(".otto/plugins").join(id),
+        home.join(".savvagent/plugins").join(id),
         home.join(".claude/plugins").join(id),
     ];
     let mut removed_any = false;
@@ -292,7 +292,7 @@ pub(crate) fn is_external_id(id: &PluginId) -> bool {
 /// Build a short human-readable summary of a plugin's contributions, used
 /// in the plugins-manager row label. Stable wording across releases so
 /// the manager screen feels consistent.
-pub(crate) fn summarize_contributions(contributions: &otto_plugin::Contributions) -> String {
+pub(crate) fn summarize_contributions(contributions: &savvagent_plugin::Contributions) -> String {
     let mut parts: Vec<String> = Vec::new();
     let slash_n = contributions.slash_commands.len();
     if slash_n > 0 {
@@ -406,14 +406,14 @@ mod tests {
     #[test]
     fn summarize_contributions_lists_each_populated_field() {
         let mut c = Contributions::default();
-        c.slash_commands = vec![otto_plugin::SlashSpec {
+        c.slash_commands = vec![savvagent_plugin::SlashSpec {
             name: "x".into(),
             summary: "".into(),
             args_hint: None,
             requires_arg: false,
             suppress_prompt_segments: vec![],
         }];
-        c.screens = vec![otto_plugin::ScreenSpec {
+        c.screens = vec![savvagent_plugin::ScreenSpec {
             id: "x".into(),
             layout: ScreenLayout::Fullscreen { hide_chrome: false },
         }];
@@ -525,7 +525,7 @@ mod tests {
     fn remove_cmd_revokes_trust_and_deletes_directory() {
         let tmp = tempfile::tempdir().unwrap();
         let home = tmp.path();
-        let plugin_dir = home.join(".otto/plugins/acme.demo");
+        let plugin_dir = home.join(".savvagent/plugins/acme.demo");
         std::fs::create_dir_all(&plugin_dir).unwrap();
         std::fs::write(plugin_dir.join("plugin.toml"), b"x = 1").unwrap();
         let mut tf = TrustFile::default();
@@ -611,14 +611,14 @@ mod tests {
     fn summarize_contributions_pluralizes_correctly() {
         let mut c = Contributions::default();
         c.slash_commands = vec![
-            otto_plugin::SlashSpec {
+            savvagent_plugin::SlashSpec {
                 name: "a".into(),
                 summary: "".into(),
                 args_hint: None,
                 requires_arg: false,
                 suppress_prompt_segments: vec![],
             },
-            otto_plugin::SlashSpec {
+            savvagent_plugin::SlashSpec {
                 name: "b".into(),
                 summary: "".into(),
                 args_hint: None,
@@ -627,11 +627,11 @@ mod tests {
             },
         ];
         c.screens = vec![
-            otto_plugin::ScreenSpec {
+            savvagent_plugin::ScreenSpec {
                 id: "a".into(),
                 layout: ScreenLayout::Fullscreen { hide_chrome: false },
             },
-            otto_plugin::ScreenSpec {
+            savvagent_plugin::ScreenSpec {
                 id: "b".into(),
                 layout: ScreenLayout::Fullscreen { hide_chrome: false },
             },

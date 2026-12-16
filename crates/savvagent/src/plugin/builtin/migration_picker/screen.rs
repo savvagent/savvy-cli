@@ -4,7 +4,7 @@
 //! config.toml and close.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyCodePortable, KeyEventPortable, PluginError, ProviderId, Region, Screen, StyledLine,
 };
 
@@ -119,8 +119,8 @@ mod tests {
     use super::*;
     // `ThemeColor` is only referenced by the colour pins below, so it is imported
     // here rather than at module scope where it would read as unused.
-    use otto_plugin::KeyMods;
-    use otto_plugin::ThemeColor;
+    use savvagent_plugin::KeyMods;
+    use savvagent_plugin::ThemeColor;
 
     fn pid(s: &str) -> ProviderId {
         ProviderId::new(s).unwrap()

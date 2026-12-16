@@ -3,7 +3,7 @@
 //! The stack owns `(Box<dyn Screen>, ScreenLayout)` pairs. Effect::OpenScreen
 //! pushes; Effect::CloseScreen pops. Key events route to the top.
 
-use otto_plugin::{Screen, ScreenLayout};
+use savvagent_plugin::{Screen, ScreenLayout};
 
 struct ScreenEntry {
     id: String,
@@ -84,7 +84,9 @@ impl Default for ScreenStack {
 mod tests {
     use super::*;
     use async_trait::async_trait;
-    use otto_plugin::{Effect, KeyEventPortable, PluginError, Region, ScreenLayout, StyledLine};
+    use savvagent_plugin::{
+        Effect, KeyEventPortable, PluginError, Region, ScreenLayout, StyledLine,
+    };
 
     struct DummyScreen(String);
 

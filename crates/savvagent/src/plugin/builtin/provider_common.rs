@@ -1,33 +1,33 @@
-//! Otto-internal trait that provider plugins implement in addition to
+//! Savvagent-internal trait that provider plugins implement in addition to
 //! [`Plugin`]. See spec §6: this is the explicit non-WIT-portable seam where
 //! the `Box<dyn ProviderClient>` hand-off happens. v1.0 will redesign this
 //! as proper WIT resource ownership; for now the trait lives in the
-//! `otto` crate (NOT in `otto-plugin`) precisely because it
+//! `savvagent` crate (NOT in `savvagent-plugin`) precisely because it
 //! traffics in `Box<dyn ProviderClient>`.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use otto_host::{CostTier, ModelCapabilities, ProviderCapabilities, ProviderRegistration};
-use otto_mcp::ProviderClient;
-use otto_plugin::Plugin;
-use otto_protocol::ListModelsResponse;
+use savvagent_host::{CostTier, ModelCapabilities, ProviderCapabilities, ProviderRegistration};
+use savvagent_mcp::ProviderClient;
+use savvagent_plugin::Plugin;
+use savvagent_protocol::ListModelsResponse;
 use tokio::sync::Mutex;
 
 /// Provider plugins implement this in addition to [`Plugin`]. The runtime
-/// calls [`take_client`] after observing an [`otto_plugin::Effect::RegisterProvider`]
+/// calls [`take_client`] after observing an [`savvagent_plugin::Effect::RegisterProvider`]
 /// emitted by the same plugin's [`Plugin::handle_slash`] or
 /// [`Plugin::on_event`] output.
 ///
 /// Returning [`None`] means "credentials not yet available" — the plugin
-/// should have emitted a [`otto_plugin::Effect::PushNote`] explaining
+/// should have emitted a [`savvagent_plugin::Effect::PushNote`] explaining
 /// the situation alongside its (premature) `RegisterProvider` emission, or
 /// — more typically — should have avoided emitting `RegisterProvider` at
 /// all until it had a client to hand off.
 pub(crate) trait BuiltinProviderPlugin: Plugin {
     /// Take the constructed provider client out of the plugin, leaving
     /// `None` behind. Called by the runtime after observing
-    /// [`otto_plugin::Effect::RegisterProvider`] from the same plugin.
+    /// [`savvagent_plugin::Effect::RegisterProvider`] from the same plugin.
     fn take_client(&mut self) -> Option<Box<dyn ProviderClient>>;
 }
 
@@ -198,7 +198,7 @@ pub(crate) enum ProviderBuildOutcome {
     /// plus the originating error kind.
     Rejected {
         reason: String,
-        kind: otto_protocol::ErrorKind,
+        kind: savvagent_protocol::ErrorKind,
     },
     /// A working client was built; optional fallback-catalog note.
     Ready(ProviderRegistration, Option<String>),
@@ -215,7 +215,7 @@ pub(crate) enum DynamicCapsOutcome {
     /// originating error kind.
     Rejected {
         reason: String,
-        kind: otto_protocol::ErrorKind,
+        kind: savvagent_protocol::ErrorKind,
     },
 }
 
@@ -224,8 +224,8 @@ pub(crate) enum DynamicCapsOutcome {
 ///
 /// - `Ok(models)` → [`DynamicCapsOutcome::Ready`] with the live catalog (or
 ///   the static fallback if the response was empty).
-/// - `Err(e)` where `e.kind` is [`otto_protocol::ErrorKind::Network`] or
-///   [`otto_protocol::ErrorKind::NotImplemented`] → treated as transient /
+/// - `Err(e)` where `e.kind` is [`savvagent_protocol::ErrorKind::Network`] or
+///   [`savvagent_protocol::ErrorKind::NotImplemented`] → treated as transient /
 ///   not-applicable; falls back to the static catalog, same as today.
 /// - Any other `Err(e)` (e.g. `Authentication`, `RateLimited`,
 ///   `PermissionDenied`) → [`DynamicCapsOutcome::Rejected`]; the caller must
@@ -251,7 +251,8 @@ pub(crate) async fn build_dynamic_caps(
         Err(e)
             if matches!(
                 e.kind,
-                otto_protocol::ErrorKind::Network | otto_protocol::ErrorKind::NotImplemented
+                savvagent_protocol::ErrorKind::Network
+                    | savvagent_protocol::ErrorKind::NotImplemented
             ) =>
         {
             tracing::warn!(
@@ -285,7 +286,7 @@ pub(crate) async fn build_dynamic_caps(
 mod build_dynamic_caps_tests {
     use super::*;
     use async_trait::async_trait;
-    use otto_protocol::{
+    use savvagent_protocol::{
         CompleteRequest, CompleteResponse, ErrorKind, ListModelsResponse, ModelInfo, ProviderError,
         StreamEvent,
     };
@@ -433,8 +434,8 @@ mod build_dynamic_caps_tests {
 #[cfg(test)]
 mod caps_helpers_tests {
     use super::*;
-    use otto_host::{CostTier, ModelCapabilities};
-    use otto_protocol::{ListModelsResponse, ModelInfo};
+    use savvagent_host::{CostTier, ModelCapabilities};
+    use savvagent_protocol::{ListModelsResponse, ModelInfo};
 
     fn static_caps() -> ProviderCapabilities {
         ProviderCapabilities::new(
@@ -662,16 +663,16 @@ mod caps_helpers_tests {
     }
 }
 
-/// Otto-internal trait that hook plugins implement to hand the
+/// Savvagent-internal trait that hook plugins implement to hand the
 /// runtime an `Arc<dyn PreToolUseGate>`. Mirrors
 /// [`BuiltinProviderPlugin`]: the runtime calls `take_pre_tool_gate`
-/// after observing [`otto_plugin::Effect::RegisterPreToolGate`]
+/// after observing [`savvagent_plugin::Effect::RegisterPreToolGate`]
 /// and installs the result on the host.
-pub(crate) trait BuiltinHookPlugin: otto_plugin::Plugin {
+pub(crate) trait BuiltinHookPlugin: savvagent_plugin::Plugin {
     /// Surrender the plugin's `PreToolUseGate` to the runtime. The
     /// runtime calls this exactly once at startup. The plugin may
     /// return the same `Arc` every call (the gate is shared state).
-    fn take_pre_tool_gate(&mut self) -> Option<std::sync::Arc<dyn otto_host::PreToolUseGate>>;
+    fn take_pre_tool_gate(&mut self) -> Option<std::sync::Arc<dyn savvagent_host::PreToolUseGate>>;
 }
 
 #[cfg(test)]
@@ -688,21 +689,21 @@ mod tests {
         struct Stub;
 
         #[async_trait::async_trait]
-        impl otto_plugin::Plugin for Stub {
-            fn manifest(&self) -> otto_plugin::Manifest {
-                otto_plugin::Manifest {
-                    id: otto_plugin::PluginId::new("internal:test-stub").unwrap(),
+        impl savvagent_plugin::Plugin for Stub {
+            fn manifest(&self) -> savvagent_plugin::Manifest {
+                savvagent_plugin::Manifest {
+                    id: savvagent_plugin::PluginId::new("internal:test-stub").unwrap(),
                     name: "stub".into(),
                     version: "0".into(),
                     description: "stub".into(),
-                    kind: otto_plugin::PluginKind::Core,
-                    contributions: otto_plugin::Contributions::default(),
+                    kind: savvagent_plugin::PluginKind::Core,
+                    contributions: savvagent_plugin::Contributions::default(),
                 }
             }
         }
 
         impl super::BuiltinHookPlugin for Stub {
-            fn take_pre_tool_gate(&mut self) -> Option<Arc<dyn otto_host::PreToolUseGate>> {
+            fn take_pre_tool_gate(&mut self) -> Option<Arc<dyn savvagent_host::PreToolUseGate>> {
                 None
             }
         }
@@ -851,9 +852,9 @@ pub(crate) mod test_support {
             use_mock_keyring();
 
             // Distinct service id so this test can't collide with the
-            // provider-plugin tests' `("otto", PROVIDER_ID)` entries.
-            let a = Entry::new("otto-shim-test", "user-a").expect("entry a");
-            let b = Entry::new("otto-shim-test", "user-b").expect("entry b");
+            // provider-plugin tests' `("savvagent", PROVIDER_ID)` entries.
+            let a = Entry::new("savvagent-shim-test", "user-a").expect("entry a");
+            let b = Entry::new("savvagent-shim-test", "user-b").expect("entry b");
 
             // Clean slate even if a prior run of this test panicked
             // before its trailing cleanup.

@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 ///
 /// Intended to be wrapped by a `Screen` implementation that translates
 /// each [`MultiSelectOutcome`] into closed-vocabulary
-/// [`otto_plugin::Effect`]s. The first consumer is
+/// [`savvagent_plugin::Effect`]s. The first consumer is
 /// `plugin::builtin::lsp_installer::screen::LspPickerScreen`.
 ///
 /// Selection is tracked by **stable string id** rather than by index,
@@ -158,8 +158,8 @@ impl<T: Clone> MultiSelectList<T> {
     /// | Printable char | Append to filter (Ctrl/Alt held → ignored); re-clamps cursor; emits `Preview`.    |
     ///
     /// All other keys return [`MultiSelectOutcome::Stay`].
-    pub fn on_key(&mut self, key: otto_plugin::KeyEventPortable) -> MultiSelectOutcome<T> {
-        use otto_plugin::KeyCodePortable as KC;
+    pub fn on_key(&mut self, key: savvagent_plugin::KeyEventPortable) -> MultiSelectOutcome<T> {
+        use savvagent_plugin::KeyCodePortable as KC;
         match key.code {
             KC::Esc => MultiSelectOutcome::Cancel,
             KC::Enter => MultiSelectOutcome::Confirm(self.confirm_selection()),
@@ -270,7 +270,7 @@ mod tests {
         assert_eq!(l.filtered().len(), 3);
     }
 
-    use otto_plugin::{KeyCodePortable as KC, KeyEventPortable, KeyMods};
+    use savvagent_plugin::{KeyCodePortable as KC, KeyEventPortable, KeyMods};
 
     fn key(code: KC) -> KeyEventPortable {
         KeyEventPortable {

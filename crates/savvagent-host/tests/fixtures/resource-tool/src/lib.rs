@@ -1,5 +1,5 @@
 //! Stub library target so Cargo accepts this fixture as a path
-//! dev-dependency from `otto-host`. Adding a `[lib]` target lets
+//! dev-dependency from `savvagent-host`. Adding a `[lib]` target lets
 //! Cargo include the package in the dependency graph (binary-only path
 //! deps are silently dropped — see the "ignoring invalid dependency"
 //! warning).

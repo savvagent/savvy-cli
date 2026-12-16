@@ -18,7 +18,7 @@
 
 use std::collections::HashMap;
 
-use otto_protocol::{self as spp};
+use savvagent_protocol::{self as spp};
 
 use crate::api;
 

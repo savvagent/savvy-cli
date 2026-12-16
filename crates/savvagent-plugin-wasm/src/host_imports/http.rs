@@ -42,7 +42,7 @@ use std::time::Duration;
 
 use reqwest::Client;
 
-use crate::provider_world::otto::plugin::http_capability as wit;
+use crate::provider_world::savvagent::plugin::http_capability as wit;
 
 /// Maximum per-request timeout the host will honor. The plugin can pass
 /// any value via `HttpRequest.timeout-ms`; values above this ceiling are

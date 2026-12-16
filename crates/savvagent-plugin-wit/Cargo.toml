@@ -1,14 +1,14 @@
 [package]
-name = "otto-plugin-wit"
+name = "savvagent-plugin-wit"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-description = "WIT contract for otto external plugins (sub-project D)."
+description = "WIT contract for savvagent external plugins (sub-project D)."
 
 # Intentionally dependency-light. The host-side bindings for these WIT files
-# are generated inside `otto-plugin-wasm` (Task 2) via
+# are generated inside `savvagent-plugin-wasm` (Task 2) via
 # `wasmtime::component::bindgen!`. Guest-side plugin authors depend on
 # `wit-bindgen` themselves — this crate exists purely to own the `.wit`
 # files and a parse-only sanity test.

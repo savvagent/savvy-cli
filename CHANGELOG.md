@@ -1,12 +1,43 @@
 # Changelog
 
-All notable changes to otto are documented here. The format follows
+All notable changes to savvagent are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 (pre-1.0: `0.MINOR.PATCH`, where MINOR captures features + breaking
 boundary changes and PATCH captures fixes).
 
 ## [Unreleased]
+
+### Changed
+
+- **Breaking:** renamed the project from `otto` back to `savvagent` (#192). The binary is now
+  `savvagent`, bundled tools and provider servers are `savvagent-tool-*` and `savvagent-<vendor>`,
+  and crates are `savvagent-*`. Config moves from `~/.otto/` to `~/.savvagent/`, the
+  project-context file from `OTTO.md` to `SAVVAGENT.md`, the keyring service from `otto` to
+  `savvagent`, every `OTTO_*` environment variable to `SAVVAGENT_*`, the WIT package from
+  `otto:plugin` to `savvagent:plugin`, and the plugin manifest key from `[plugin].otto` to
+  `[plugin].savvagent`. Release assets are now `savvagent-installer.{sh,ps1}` and
+  `savvagent-<target>`.
+
+  There is no automatic migration, and nothing warns about the old names, so settings left under
+  them stop applying silently, including deny rules in `~/.otto/permissions.toml` and `OTTO.md`
+  front-matter and confinement set by `OTTO_TOOL_*_ROOT`. Before the first launch of
+  `savvagent`:
+  - if `~/.savvagent/` already exists (left by a version before 0.24.0, or created by an earlier
+    launch), move it aside, then move the config into place:
+    `mv ~/.savvagent ~/.savvagent.bak; mv ~/.otto ~/.savvagent`;
+  - rename each project's `OTTO.md` to `SAVVAGENT.md` and `.otto/` to `.savvagent/` (commands,
+    skills, agents, hooks in `settings.json`, plugins, `lsp.toml`);
+  - rename every `OTTO_*` environment variable you set to `SAVVAGENT_*`, and update hook scripts
+    that read `$OTTO_PROJECT_DIR`, which savvagent now exports as `$SAVVAGENT_PROJECT_DIR`;
+  - run `/connect` again to store API keys under the `savvagent` keyring service, then delete the
+    old entries (`secret-tool clear service otto account <provider id>` on Linux, Keychain Access
+    on macOS, Credential Manager on Windows). If you used a version before 0.24.0, the keyring
+    may still hold older `savvagent` entries, which the new binary will use: check them with
+    `secret-tool search service savvagent`.
+
+  `/update` in an `otto` binary looks for `otto-*` release assets and stops, so reinstall with
+  the new installer.
 
 ## 0.31.0 - 2026-10-17
 

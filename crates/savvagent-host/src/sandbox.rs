@@ -39,13 +39,13 @@
 //! layer (see `tools::LazyBash` and the bash-net resolver closure
 //! installed by `Host::wire_self_into_resolver`) and injects a
 //! per-spawn `tool_overrides["tool-bash"].allow_net` before calling
-//! [`apply_sandbox`]. User-pinned overrides in `~/.otto/sandbox.toml`
+//! [`apply_sandbox`]. User-pinned overrides in `~/.savvagent/sandbox.toml`
 //! still win — set `[tool_overrides.tool-bash] allow_net = true` to opt
 //! out of the prompt and grant net access unconditionally.
 //!
 //! # Config persistence
 //!
-//! `~/.otto/sandbox.toml` is loaded at startup (silent fallback on any
+//! `~/.savvagent/sandbox.toml` is loaded at startup (silent fallback on any
 //! parse error) and written through whenever the user changes settings via the
 //! `/sandbox` command.
 
@@ -77,7 +77,7 @@ fn default_schema_version() -> u32 {
 /// the user should see, not a quiet downgrade.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SandboxLoadStatus {
-    /// `~/.otto/sandbox.toml` does not exist. Defaults are in use; the
+    /// `~/.savvagent/sandbox.toml` does not exist. Defaults are in use; the
     /// splash should treat this as the implicit Default mode (no nag is
     /// already provided by [`SandboxMode::Default`]).
     NoFile,
@@ -162,7 +162,7 @@ pub struct ToolSandboxOverride {
     pub extra_binds: Vec<PathBuf>,
 }
 
-/// Sandbox configuration. Persisted to `~/.otto/sandbox.toml`.
+/// Sandbox configuration. Persisted to `~/.savvagent/sandbox.toml`.
 ///
 /// The struct-level `#[serde(default)]` means any missing field is populated
 /// from `SandboxConfig::default()` — so a partial `sandbox.toml` (e.g. only
@@ -200,7 +200,7 @@ pub struct SandboxConfig {
     /// host's spawn path injects a per-spawn override based on the
     /// runtime permission decision. To unconditionally grant net access
     /// to bash, set `[tool_overrides.tool-bash] allow_net = true` in
-    /// `~/.otto/sandbox.toml` — that override bypasses the prompt.
+    /// `~/.savvagent/sandbox.toml` — that override bypasses the prompt.
     pub allow_net: bool,
 
     /// Per-tool override map. Key is a substring of the tool binary path
@@ -261,7 +261,7 @@ mod mode_serde {
 }
 
 impl SandboxConfig {
-    /// Load from `~/.otto/sandbox.toml`. Returns the default if the file
+    /// Load from `~/.savvagent/sandbox.toml`. Returns the default if the file
     /// is absent, unparseable, or written by a newer schema version (each
     /// case is logged at `warn!` level).
     ///
@@ -282,7 +282,7 @@ impl SandboxConfig {
         load_from_path(&path)
     }
 
-    /// Persist to `~/.otto/sandbox.toml`. Errors are propagated; the
+    /// Persist to `~/.savvagent/sandbox.toml`. Errors are propagated; the
     /// caller decides whether to surface them to the user.
     ///
     /// Returns an error when neither `$HOME` nor `$USERPROFILE` is set —
@@ -325,7 +325,7 @@ impl SandboxConfig {
         // per-spawn override based on the runtime permission decision
         // (see `tools::LazyBash`). User configs can also
         // pin allow/deny via `[tool_overrides.tool-bash] allow_net = ...`
-        // in `~/.otto/sandbox.toml`.
+        // in `~/.savvagent/sandbox.toml`.
         if bin_str.contains("tool-bash") {
             return false;
         }
@@ -360,7 +360,7 @@ fn load_from_path(path: &Path) -> (SandboxConfig, SandboxLoadStatus) {
                         "sandbox.toml at {} declares version {} but this build \
                          only understands schema versions up to {}. Falling back \
                          to disabled to preserve any prior opt-out intent. \
-                         Upgrade otto or remove the file to dismiss.",
+                         Upgrade savvagent or remove the file to dismiss.",
                         path.display(),
                         cfg.version,
                         SCHEMA_VERSION,
@@ -408,12 +408,12 @@ async fn save_to_path(cfg: &SandboxConfig, path: &Path) -> std::io::Result<()> {
     tokio::fs::write(path, text).await
 }
 
-/// `~/.otto/sandbox.toml`, or `None` if `$HOME` is unset.
+/// `~/.savvagent/sandbox.toml`, or `None` if `$HOME` is unset.
 fn sandbox_toml_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)?;
-    Some(home.join(".otto").join("sandbox.toml"))
+    Some(home.join(".savvagent").join("sandbox.toml"))
 }
 
 // ---------------------------------------------------------------------------
@@ -502,7 +502,7 @@ fn apply_linux(
     // The rewrite (`*cmd = Command::new(bwrap)`) replaces the entire Command,
     // dropping any env/current_dir set by the caller. We must restore them
     // after the rewrite so callers (e.g. `tools::ToolRegistry::connect` which
-    // sets `OTTO_TOOL_FS_ROOT`) keep their configuration.
+    // sets `SAVVAGENT_TOOL_FS_ROOT`) keep their configuration.
     let orig_program = cmd.as_std().get_program().to_owned();
     let orig_args: Vec<OsString> = cmd.as_std().get_args().map(|a| a.to_owned()).collect();
     let saved_envs: Vec<(OsString, OsString)> = cmd
@@ -626,7 +626,7 @@ fn apply_macos(
     // The rewrite (`*cmd = Command::new(sandbox_exec)`) replaces the entire
     // Command, dropping any env/current_dir set by the caller. Restore them
     // after the rewrite so callers (e.g. `tools::ToolRegistry::connect` which
-    // sets `OTTO_TOOL_FS_ROOT`) keep their configuration.
+    // sets `SAVVAGENT_TOOL_FS_ROOT`) keep their configuration.
     let orig_program = cmd.as_std().get_program().to_owned();
     let orig_args: Vec<OsString> = cmd.as_std().get_args().map(|a| a.to_owned()).collect();
     let saved_envs: Vec<(OsString, OsString)> = cmd
@@ -842,10 +842,10 @@ mod tests {
 
     #[test]
     fn disabled_config_returns_none_wrapper() {
-        let mut cmd = make_cmd("/usr/bin/otto-tool-fs");
+        let mut cmd = make_cmd("/usr/bin/savvagent-tool-fs");
         let wrapper = apply_sandbox(
             &mut cmd,
-            Path::new("/usr/bin/otto-tool-fs"),
+            Path::new("/usr/bin/savvagent-tool-fs"),
             Path::new("/home/user/project"),
             &config_off(),
         );
@@ -853,7 +853,7 @@ mod tests {
         // The command should be unchanged.
         assert_eq!(
             cmd.as_std().get_program(),
-            std::ffi::OsStr::new("/usr/bin/otto-tool-fs")
+            std::ffi::OsStr::new("/usr/bin/savvagent-tool-fs")
         );
     }
 
@@ -883,11 +883,11 @@ mod tests {
             "default still has empty tool_overrides"
         );
         assert!(
-            !cfg.net_allowed_for(Path::new("/usr/bin/otto-tool-bash")),
+            !cfg.net_allowed_for(Path::new("/usr/bin/savvagent-tool-bash")),
             "v0.7 default-deny: bash gets no net unless host injects an override"
         );
         assert!(
-            !cfg.net_allowed_for(Path::new("/usr/bin/otto-tool-fs")),
+            !cfg.net_allowed_for(Path::new("/usr/bin/savvagent-tool-fs")),
             "non-bash tools still inherit global allow_net = false"
         );
     }
@@ -903,7 +903,7 @@ mod tests {
         "#;
         let cfg: SandboxConfig = toml::from_str(toml_str).unwrap();
         assert!(
-            cfg.net_allowed_for(Path::new("/usr/bin/otto-tool-bash")),
+            cfg.net_allowed_for(Path::new("/usr/bin/savvagent-tool-bash")),
             "explicit user override allow_net=true must grant net for bash"
         );
     }
@@ -922,11 +922,11 @@ mod tests {
         "#;
         let cfg: SandboxConfig = toml::from_str(toml_str).unwrap();
         assert!(
-            !cfg.net_allowed_for(Path::new("/usr/bin/otto-tool-bash")),
+            !cfg.net_allowed_for(Path::new("/usr/bin/savvagent-tool-bash")),
             "bash hits the built-in deny fallback when no bash-specific override"
         );
         assert!(
-            !cfg.net_allowed_for(Path::new("/usr/bin/otto-tool-fs")),
+            !cfg.net_allowed_for(Path::new("/usr/bin/savvagent-tool-fs")),
             "tool-fs's user override is respected"
         );
     }
@@ -938,7 +938,7 @@ mod tests {
             allow_net: false,
             ..SandboxConfig::default()
         };
-        let fs_bin = PathBuf::from("/usr/local/bin/otto-tool-fs");
+        let fs_bin = PathBuf::from("/usr/local/bin/savvagent-tool-fs");
         assert!(!cfg.net_allowed_for(&fs_bin));
     }
 
@@ -952,7 +952,7 @@ mod tests {
                 extra_binds: Vec::new(),
             },
         );
-        let bash_bin = PathBuf::from("/usr/local/bin/otto-tool-bash");
+        let bash_bin = PathBuf::from("/usr/local/bin/savvagent-tool-bash");
         assert!(!cfg.net_allowed_for(&bash_bin));
     }
 
@@ -971,7 +971,7 @@ mod tests {
                 extra_binds: vec![tool_bind.clone()],
             },
         );
-        let fs_bin = PathBuf::from("/usr/local/bin/otto-tool-fs");
+        let fs_bin = PathBuf::from("/usr/local/bin/savvagent-tool-fs");
         let binds = cfg.extra_binds_for(&fs_bin);
         assert_eq!(binds.len(), 2);
         assert!(binds.contains(&global_bind.as_path()));
@@ -995,11 +995,11 @@ mod tests {
                 // bwrap not installed in CI — skip gracefully.
                 return;
             }
-            let mut cmd = make_cmd("/usr/local/bin/otto-tool-fs");
+            let mut cmd = make_cmd("/usr/local/bin/savvagent-tool-fs");
             let cfg = SandboxConfig::default();
             let wrapper = apply_sandbox(
                 &mut cmd,
-                Path::new("/usr/local/bin/otto-tool-fs"),
+                Path::new("/usr/local/bin/savvagent-tool-fs"),
                 Path::new("/tmp/project"),
                 &cfg,
             );
@@ -1035,10 +1035,10 @@ mod tests {
                 allow_net: true,
                 ..SandboxConfig::default()
             };
-            let mut cmd = make_cmd("/usr/local/bin/otto-tool-fs");
+            let mut cmd = make_cmd("/usr/local/bin/savvagent-tool-fs");
             apply_sandbox(
                 &mut cmd,
-                Path::new("/usr/local/bin/otto-tool-fs"),
+                Path::new("/usr/local/bin/savvagent-tool-fs"),
                 Path::new("/tmp/project"),
                 &cfg,
             );
@@ -1053,7 +1053,7 @@ mod tests {
             );
         }
 
-        /// Regression: caller-supplied env vars (e.g. `OTTO_TOOL_FS_ROOT`)
+        /// Regression: caller-supplied env vars (e.g. `SAVVAGENT_TOOL_FS_ROOT`)
         /// must survive the bwrap Command rewrite. Without `apply_linux`
         /// preserving envs, sandboxed tools would silently lose their root
         /// configuration and fall back to defaults.
@@ -1062,13 +1062,13 @@ mod tests {
             if !has_bwrap() {
                 return;
             }
-            let mut cmd = make_cmd("/usr/local/bin/otto-tool-fs");
-            cmd.env("OTTO_TOOL_FS_ROOT", "/foo");
-            cmd.env("OTTO_TOOL_BASH_ROOT", "/bar");
+            let mut cmd = make_cmd("/usr/local/bin/savvagent-tool-fs");
+            cmd.env("SAVVAGENT_TOOL_FS_ROOT", "/foo");
+            cmd.env("SAVVAGENT_TOOL_BASH_ROOT", "/bar");
             let cfg = SandboxConfig::default();
             let wrapper = apply_sandbox(
                 &mut cmd,
-                Path::new("/usr/local/bin/otto-tool-fs"),
+                Path::new("/usr/local/bin/savvagent-tool-fs"),
                 Path::new("/tmp/project"),
                 &cfg,
             );
@@ -1080,15 +1080,16 @@ mod tests {
                 .collect();
             assert!(
                 envs.iter()
-                    .any(|(k, v)| k == std::ffi::OsStr::new("OTTO_TOOL_FS_ROOT")
+                    .any(|(k, v)| k == std::ffi::OsStr::new("SAVVAGENT_TOOL_FS_ROOT")
                         && v.as_deref() == Some(std::ffi::OsStr::new("/foo"))),
-                "OTTO_TOOL_FS_ROOT=/foo should survive bwrap rewrite, got envs={envs:?}"
+                "SAVVAGENT_TOOL_FS_ROOT=/foo should survive bwrap rewrite, got envs={envs:?}"
             );
             assert!(
-                envs.iter()
-                    .any(|(k, v)| k == std::ffi::OsStr::new("OTTO_TOOL_BASH_ROOT")
-                        && v.as_deref() == Some(std::ffi::OsStr::new("/bar"))),
-                "OTTO_TOOL_BASH_ROOT=/bar should survive bwrap rewrite, got envs={envs:?}"
+                envs.iter().any(
+                    |(k, v)| k == std::ffi::OsStr::new("SAVVAGENT_TOOL_BASH_ROOT")
+                        && v.as_deref() == Some(std::ffi::OsStr::new("/bar"))
+                ),
+                "SAVVAGENT_TOOL_BASH_ROOT=/bar should survive bwrap rewrite, got envs={envs:?}"
             );
         }
 
@@ -1101,10 +1102,10 @@ mod tests {
             // Without a host-injected `tool_overrides[tool-bash]
             // .allow_net = true`, bash should get --unshare-net.
             let cfg = SandboxConfig::default(); // allow_net = false globally
-            let mut cmd = make_cmd("/usr/local/bin/otto-tool-bash");
+            let mut cmd = make_cmd("/usr/local/bin/savvagent-tool-bash");
             apply_sandbox(
                 &mut cmd,
-                Path::new("/usr/local/bin/otto-tool-bash"),
+                Path::new("/usr/local/bin/savvagent-tool-bash"),
                 Path::new("/tmp/project"),
                 &cfg,
             );
@@ -1136,10 +1137,10 @@ mod tests {
                     extra_binds: Vec::new(),
                 },
             );
-            let mut cmd = make_cmd("/usr/local/bin/otto-tool-bash");
+            let mut cmd = make_cmd("/usr/local/bin/savvagent-tool-bash");
             apply_sandbox(
                 &mut cmd,
-                Path::new("/usr/local/bin/otto-tool-bash"),
+                Path::new("/usr/local/bin/savvagent-tool-bash"),
                 Path::new("/tmp/project"),
                 &cfg,
             );
@@ -1185,7 +1186,7 @@ mod tests {
             // try to connect to 127.0.0.1:9 (discard port) — it should fail.
             let mut cmd = tokio::process::Command::new("sh");
             cmd.arg("-c")
-                .arg("echo hello > /tmp/otto_sandbox_test_write_outside");
+                .arg("echo hello > /tmp/savvagent_sandbox_test_write_outside");
             // project root is /tmp/project (doesn't exist but that's fine for the test)
             let cfg = SandboxConfig::default();
             apply_sandbox(&mut cmd, Path::new("sh"), Path::new("/tmp/project"), &cfg);

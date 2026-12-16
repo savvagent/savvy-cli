@@ -2,7 +2,7 @@
 //!
 //! Deliberately permissive about unknown keys: Claude Code ships skills
 //! carrying `license` and `metadata` in the wild, and a hard error there
-//! would reject a user's working skill for a field otto simply has no use
+//! would reject a user's working skill for a field savvagent simply has no use
 //! for. Unknown keys warn once and are ignored. `description` is the one
 //! required field, because it is the only thing the model sees at level 1.
 
@@ -36,7 +36,7 @@ enum ToolsField {
     List(Vec<String>),
 }
 
-/// Keys otto reads. Anything else warns rather than failing.
+/// Keys savvagent reads. Anything else warns rather than failing.
 const KNOWN_KEYS: &[&str] = &["name", "description", "allowed-tools", "allowed_tools"];
 
 pub fn parse(raw: &str, dir_slug: &str) -> Result<FrontmatterResult, String> {

@@ -20,9 +20,9 @@
 mod bindings;
 
 use bindings::Guest;
-use bindings::otto::plugin::keyring_capability as keyring;
-use bindings::otto::plugin::spp as s;
-use bindings::otto::plugin::types as t;
+use bindings::savvagent::plugin::keyring_capability as keyring;
+use bindings::savvagent::plugin::spp as s;
+use bindings::savvagent::plugin::types as t;
 
 struct Component;
 

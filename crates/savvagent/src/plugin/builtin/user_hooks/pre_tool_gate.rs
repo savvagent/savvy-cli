@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otto_host::{PreToolDecision, PreToolUseGate};
+use savvagent_host::{PreToolDecision, PreToolUseGate};
 use serde_json::Value;
 use tokio::sync::RwLock;
 
@@ -43,7 +43,7 @@ impl PreToolUseGate for UserHooksPreToolGate {
         // pick up the subagent name via the task-local. Outside any
         // scope (parent-turn calls), `try_with` returns `Err`, which
         // `.ok().flatten()` collapses to `None`.
-        let subagent = otto_host::SUBAGENT_NAME
+        let subagent = savvagent_host::SUBAGENT_NAME
             .try_with(|v| v.clone())
             .ok()
             .flatten();

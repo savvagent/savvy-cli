@@ -1,8 +1,8 @@
-//! # Otto Provider Protocol (SPP)
+//! # Savvagent Provider Protocol (SPP)
 //!
 //! Wire format for MCP-based LLM provider servers. A *provider server* is a
 //! Model Context Protocol server that exposes a single required tool,
-//! [`COMPLETE_TOOL_NAME`], plus optional discovery tools. Otto (the host)
+//! [`COMPLETE_TOOL_NAME`], plus optional discovery tools. Savvagent (the host)
 //! talks to provider servers over MCP's Streamable HTTP transport for
 //! providers and stdio for tools.
 //!
@@ -46,4 +46,4 @@ pub const COUNT_TOKENS_TOOL_NAME: &str = "count_tokens";
 /// Provider servers attach SPP [`StreamEvent`]s to MCP `notifications/progress`
 /// messages under `params.message` keyed by this constant so hosts can route
 /// them without ambiguity.
-pub const STREAM_EVENT_KIND: &str = "otto/stream-event";
+pub const STREAM_EVENT_KIND: &str = "savvagent/stream-event";

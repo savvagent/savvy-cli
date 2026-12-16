@@ -1,4 +1,4 @@
-//! Bundled `otto-tool-lsp` binary. Delegates to [`tool_lsp::run`] so
+//! Bundled `savvagent-tool-lsp` binary. Delegates to [`tool_lsp::run`] so
 //! the release archive ships LSP tooling alongside the TUI under one
 //! installer.
 

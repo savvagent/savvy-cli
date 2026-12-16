@@ -1,26 +1,26 @@
-//! Otto TUI entry point.
+//! Savvagent TUI entry point.
 //!
-//! Bootstraps a [`otto_host::Host`] in one of two ways:
+//! Bootstraps a [`savvagent_host::Host`] in one of two ways:
 //!
 //! 1. **In-process (default).** Each provider crate is linked as a library;
-//!    the TUI builds a [`ProviderHandler`](otto_mcp::ProviderHandler) and
+//!    the TUI builds a [`ProviderHandler`](savvagent_mcp::ProviderHandler) and
 //!    wraps it in `InProcessProviderClient` — no MCP transport, no spawned
 //!    binary. The TUI scans the OS keyring for a saved API key and
 //!    auto-connects to the first provider it finds; otherwise the user
 //!    runs `/connect`.
-//! 2. **Remote MCP (opt-in).** If `OTTO_PROVIDER_URL` is set the TUI
+//! 2. **Remote MCP (opt-in).** If `SAVVAGENT_PROVIDER_URL` is set the TUI
 //!    connects to that Streamable HTTP MCP server instead — useful for
-//!    pointing at a long-running `otto-anthropic`/`otto-gemini`
+//!    pointing at a long-running `savvagent-anthropic`/`savvagent-gemini`
 //!    binary or a third-party MCP provider.
 //!
 //! Other configuration:
 //!
-//! - `OTTO_MODEL`          (overrides the per-provider default)
-//! - `OTTO_TOOL_FS_BIN`    (default `otto-tool-fs` on $PATH)
-//! - `OTTO_TOOL_BASH_BIN`  (default `otto-tool-bash` on $PATH)
-//! - `OTTO_TOOL_GREP_BIN`  (default `otto-tool-grep` on $PATH)
-//! - `OTTO_TOOL_LSP_BIN`   (default `otto-tool-lsp` on $PATH)
-//! - `OTTO_TOOL_WEB_BIN`   (default `otto-tool-web` on $PATH)
+//! - `SAVVAGENT_MODEL`          (overrides the per-provider default)
+//! - `SAVVAGENT_TOOL_FS_BIN`    (default `savvagent-tool-fs` on $PATH)
+//! - `SAVVAGENT_TOOL_BASH_BIN`  (default `savvagent-tool-bash` on $PATH)
+//! - `SAVVAGENT_TOOL_GREP_BIN`  (default `savvagent-tool-grep` on $PATH)
+//! - `SAVVAGENT_TOOL_LSP_BIN`   (default `savvagent-tool-lsp` on $PATH)
+//! - `SAVVAGENT_TOOL_WEB_BIN`   (default `savvagent-tool-web` on $PATH)
 
 #![allow(clippy::collapsible_if)] // pre-existing debt; many sites under rustc 1.95 new lint
 
@@ -64,12 +64,12 @@ use app::{
     parse_bash_command,
 };
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
-use otto_host::{
+use providers::{ProviderSpec, effective_providers};
+use savvagent_host::{
     BashNetworkChoice, Host, HostConfig, HttpAuth, LegacyModelResolution, PermissionDecision,
     ProviderEndpoint, ProviderRegistration, ProviderView, SandboxConfig, SandboxMode,
     ToolCallStatus, ToolEndpoint, TranscriptError, TurnEvent, resolve_legacy_model,
 };
-use providers::{ProviderSpec, effective_providers};
 use tokio::sync::{RwLock, mpsc};
 
 /// Wrapped-line step for one PageUp/PageDown press on the conversation log.
@@ -94,10 +94,10 @@ fn should_route_home_keybinding(key: &crossterm::event::KeyEvent, prompt: &[Stri
 }
 
 fn connect_rejected_note_key(
-    kind: otto_protocol::ErrorKind,
+    kind: savvagent_protocol::ErrorKind,
     api_key_required: bool,
 ) -> &'static str {
-    if api_key_required && kind == otto_protocol::ErrorKind::Authentication {
+    if api_key_required && kind == savvagent_protocol::ErrorKind::Authentication {
         "notes.connect-rejected-keyed"
     } else {
         "notes.connect-failed"
@@ -222,7 +222,7 @@ async fn main() -> Result<()> {
     // a newer version than the one we're still running. Surface a hint
     // on stderr now that the alt-screen has torn down.
     if let Some((from, to)) = plugin::builtin::self_update::pending_restart_hint() {
-        eprintln!("otto: installed v{to} (was v{from}). Restart to use the new version.");
+        eprintln!("savvagent: installed v{to} (was v{from}). Restart to use the new version.");
     }
 
     Ok(())
@@ -358,11 +358,11 @@ pub(crate) fn build_disconnected_mcp_manager_seed(
 /// Resolve the bundled tool binaries. Cheap, local, and `Send`.
 pub(crate) fn build_tool_bins() -> ToolBins {
     ToolBins {
-        fs: locate_bundled_bin("otto-tool-fs", "OTTO_TOOL_FS_BIN"),
-        bash: locate_bundled_bin("otto-tool-bash", "OTTO_TOOL_BASH_BIN"),
-        grep: locate_bundled_bin("otto-tool-grep", "OTTO_TOOL_GREP_BIN"),
-        lsp: locate_bundled_bin("otto-tool-lsp", "OTTO_TOOL_LSP_BIN"),
-        web: locate_bundled_bin("otto-tool-web", "OTTO_TOOL_WEB_BIN"),
+        fs: locate_bundled_bin("savvagent-tool-fs", "SAVVAGENT_TOOL_FS_BIN"),
+        bash: locate_bundled_bin("savvagent-tool-bash", "SAVVAGENT_TOOL_BASH_BIN"),
+        grep: locate_bundled_bin("savvagent-tool-grep", "SAVVAGENT_TOOL_GREP_BIN"),
+        lsp: locate_bundled_bin("savvagent-tool-lsp", "SAVVAGENT_TOOL_LSP_BIN"),
+        web: locate_bundled_bin("savvagent-tool-web", "SAVVAGENT_TOOL_WEB_BIN"),
     }
 }
 
@@ -428,7 +428,7 @@ pub(crate) async fn build_app_with_host(
     let transcript_dir = transcript_dir();
 
     // `/language` still controls the same runtime surface; only the
-    // persisted on-disk source moved to `~/.otto/config.toml`.
+    // persisted on-disk source moved to `~/.savvagent/config.toml`.
     let initial_locale = crate::plugin::builtin::language::catalog::detect_initial();
     rust_i18n::set_locale(&initial_locale);
     let mut app = App::new(header_model, transcript_dir, initial_locale);
@@ -450,7 +450,7 @@ pub(crate) async fn build_app_with_host(
     {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::PluginRegistry;
-        use otto_plugin::PluginKind;
+        use savvagent_plugin::PluginKind;
 
         // Theme provider shared with wasm static/interactive adapters via
         // their `current-theme()` host import. v0.18.0 hands every wasm
@@ -458,7 +458,7 @@ pub(crate) async fn build_app_with_host(
         // palette is a Task 13 polish item. The handle is built here so
         // a future revision can update it alongside `Effect::SetTheme`
         // without restructuring the bootstrap.
-        let wasm_theme = otto_plugin_wasm::host_imports::theme::provider(Vec::new());
+        let wasm_theme = savvagent_plugin_wasm::host_imports::theme::provider(Vec::new());
         let home_dir = dirs::home_dir();
         let (set, external_warnings) = plugin::register_builtins_with_external(
             host_slot.clone(),
@@ -484,7 +484,7 @@ pub(crate) async fn build_app_with_host(
         let mut registry = PluginRegistry::new(set);
 
         // Apply persisted Optional-plugin enabled state from
-        // ~/.otto/plugins.toml so the initial Indexes::build picks
+        // ~/.savvagent/plugins.toml so the initial Indexes::build picks
         // up the user's saved choices. Core plugins are always enabled
         // regardless of what the file says; unknown ids are skipped.
         //
@@ -518,7 +518,8 @@ pub(crate) async fn build_app_with_host(
         // `mod splash` rather than the `internal:splash` plugin's
         // Screen; gate the hardcoded path on the plugin's enabled
         // state so toggling `splash` in /plugins actually disables it.
-        let splash_id = otto_plugin::PluginId::new("internal:splash").expect("valid built-in id");
+        let splash_id =
+            savvagent_plugin::PluginId::new("internal:splash").expect("valid built-in id");
         if !registry.is_enabled(&splash_id) {
             app.show_splash = false;
         }
@@ -575,7 +576,7 @@ pub(crate) async fn build_app_with_host(
 }
 
 /// Build the host using the provider pool path, reading startup policy from
-/// `~/.otto/config.toml`.
+/// `~/.savvagent/config.toml`.
 ///
 /// Each provider plugin's `try_build_registration` is wrapped in
 /// `tokio::time::timeout(connect_timeout_ms)`. Timeout and build failures are
@@ -586,7 +587,7 @@ pub(crate) async fn build_app_with_host(
 /// `deferred_notes` collects timeout warnings that should be shown in the TUI
 /// once `App` exists.
 ///
-/// The legacy `OTTO_PROVIDER_URL` path is still supported: when that env
+/// The legacy `SAVVAGENT_PROVIDER_URL` path is still supported: when that env
 /// var is set we skip the pool path entirely and fall back to the rmcp HTTP
 /// transport (the headless debug workflow).
 ///
@@ -599,8 +600,9 @@ async fn bootstrap_pool_host(
     // Legacy MCP-over-HTTP debug path. When this env var is set the host
     // connects to a remote provider binary instead of using the in-process
     // pool. No pool, no policy, no timeout wrapping.
-    if let Ok(url) = std::env::var("OTTO_PROVIDER_URL") {
-        let model = std::env::var("OTTO_MODEL").unwrap_or_else(|_| "claude-haiku-4-5".to_string());
+    if let Ok(url) = std::env::var("SAVVAGENT_PROVIDER_URL") {
+        let model =
+            std::env::var("SAVVAGENT_MODEL").unwrap_or_else(|_| "claude-haiku-4-5".to_string());
         match start_host_remote(url, model.clone(), project_root.to_path_buf(), tool_bins).await {
             Ok(host) => {
                 let notes = host.take_startup_notes();
@@ -614,7 +616,7 @@ async fn bootstrap_pool_host(
                 };
             }
             Err(e) => {
-                eprintln!("warning: OTTO_PROVIDER_URL set but connect failed: {e:#}");
+                eprintln!("warning: SAVVAGENT_PROVIDER_URL set but connect failed: {e:#}");
             }
         }
     }
@@ -717,7 +719,7 @@ async fn bootstrap_pool_host(
     // here to derive the header model + provider-id hint.
     let startup_policy = config_file.to_startup_policy();
     let active_reg = {
-        use otto_host::StartupConnectPolicy;
+        use savvagent_host::StartupConnectPolicy;
         // Build a predicate that mirrors Host::start's filtering logic so
         // we can compute the initial model hint without waiting for the host.
         let allow_set: Option<std::collections::HashSet<_>> = match &startup_policy {
@@ -738,10 +740,10 @@ async fn bootstrap_pool_host(
             .or_else(|| providers.first())
     };
 
-    // Run the OTTO_MODEL legacy resolver against the full provider list.
+    // Run the SAVVAGENT_MODEL legacy resolver against the full provider list.
     // This handles both "provider/model" and bare-model forms and surfaces
     // diagnostics when the value is ambiguous or unknown.
-    let env_model_raw = std::env::var("OTTO_MODEL").unwrap_or_default();
+    let env_model_raw = std::env::var("SAVVAGENT_MODEL").unwrap_or_default();
     let provider_views: Vec<ProviderView<'_>> = providers
         .iter()
         .map(|r| ProviderView {
@@ -1051,11 +1053,11 @@ fn init_tracing() {
     // The TUI owns the terminal once it enters ratatui's alternate screen,
     // so tracing must NEVER write to stderr — a single line would corrupt
     // the rendered UI. Route everything to a daily append log under
-    // `~/.otto/logs/`. If the file can't be opened (no $HOME, perms),
+    // `~/.savvagent/logs/`. If the file can't be opened (no $HOME, perms),
     // fall back to a sink so we still register a global subscriber (and
     // therefore still silence stderr from `tracing` macros) instead of
     // landing back on the default stderr writer.
-    let writer: Box<dyn std::io::Write + Send + 'static> = match open_otto_log() {
+    let writer: Box<dyn std::io::Write + Send + 'static> = match open_savvagent_log() {
         Ok(file) => Box::new(file),
         Err(_) => Box::new(std::io::sink()),
     };
@@ -1069,22 +1071,22 @@ fn init_tracing() {
         .try_init();
 }
 
-fn open_otto_log() -> std::io::Result<std::fs::File> {
+fn open_savvagent_log() -> std::io::Result<std::fs::File> {
     let home = std::env::var_os("HOME")
         .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "HOME is unset"))?;
-    let dir = PathBuf::from(home).join(".otto").join("logs");
+    let dir = PathBuf::from(home).join(".savvagent").join("logs");
     std::fs::create_dir_all(&dir)?;
     std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(dir.join("otto.log"))
+        .open(dir.join("savvagent.log"))
 }
 
 fn transcript_dir() -> PathBuf {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    home.join(".otto").join("transcripts")
+    home.join(".savvagent").join("transcripts")
 }
 
 pub(crate) async fn save_transcript_now(app: &App, host: &Arc<Host>) -> Result<PathBuf> {
@@ -1231,7 +1233,7 @@ pub(crate) async fn dispatch_slash_command(
             Ok(effs) => {
                 if let Err(e) = crate::plugin::effects::apply_effects(app, effs).await {
                     tracing::warn!(error = %e, command = %name_str, "apply_effects after textarea slash dispatch failed");
-                    app.push_styled_note(otto_plugin::StyledLine::plain(
+                    app.push_styled_note(savvagent_plugin::StyledLine::plain(
                         rust_i18n::t!("notes.command-failed", err = format!("{e:#}")).to_string(),
                     ));
                 }
@@ -1249,7 +1251,7 @@ pub(crate) async fn dispatch_slash_command(
             }
             Err(e) => {
                 tracing::warn!(error = %e, command = %name_str, "textarea slash dispatch failed");
-                app.push_styled_note(otto_plugin::StyledLine::plain(
+                app.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!("notes.command-failed", err = format!("{e:#}")).to_string(),
                 ));
                 return;
@@ -1277,9 +1279,9 @@ async fn show_tools(app: &mut App, host_slot: &HostSlot) {
     for def in &defs {
         let verdict = host.default_verdict_for(&def.name);
         let label = match verdict {
-            otto_host::Verdict::Allow => "allow",
-            otto_host::Verdict::Ask { .. } => "ask",
-            otto_host::Verdict::Deny { .. } => "deny",
+            savvagent_host::Verdict::Allow => "allow",
+            savvagent_host::Verdict::Ask { .. } => "ask",
+            savvagent_host::Verdict::Deny { .. } => "deny",
         };
         let desc = if def.description.is_empty() {
             String::new()
@@ -1306,7 +1308,7 @@ async fn show_tools(app: &mut App, host_slot: &HostSlot) {
 #[cfg(test)]
 fn validate_model_id<'a>(
     requested: &str,
-    models: &'a [otto_host::ModelInfo],
+    models: &'a [savvagent_host::ModelInfo],
 ) -> Result<(), Vec<&'a str>> {
     if models.iter().any(|m| m.id == requested) {
         Ok(())
@@ -1341,7 +1343,7 @@ enum ModelChangeOutcome {
 #[cfg(test)]
 fn resolve_model_change(
     requested: &str,
-    list_result: Result<&otto_host::ListModelsResponse, &otto_protocol::ProviderError>,
+    list_result: Result<&savvagent_host::ListModelsResponse, &savvagent_protocol::ProviderError>,
 ) -> ModelChangeOutcome {
     match list_result {
         Ok(resp) if resp.models.is_empty() => {
@@ -1366,7 +1368,7 @@ fn resolve_model_change(
                 .to_string(),
             },
         },
-        Err(e) if matches!(e.kind, otto_protocol::ErrorKind::NotImplemented) => {
+        Err(e) if matches!(e.kind, savvagent_protocol::ErrorKind::NotImplemented) => {
             // The provider doesn't advertise list_models at all. Silent
             // fall-through to the optimistic path is the contract.
             ModelChangeOutcome::Proceed { warning: None }
@@ -1435,7 +1437,7 @@ async fn handle_model_command(app: &mut App, rest: &str, host_slot: &HostSlot) {
                 app.push_note(rust_i18n::t!("notes.model-not-connected").to_string());
                 return;
             };
-            let pid = match otto_protocol::ProviderId::new(prov) {
+            let pid = match savvagent_protocol::ProviderId::new(prov) {
                 Ok(p) => p,
                 Err(_) => {
                     app.push_note(
@@ -1454,7 +1456,7 @@ async fn handle_model_command(app: &mut App, rest: &str, host_slot: &HostSlot) {
                     }
                     if let Err(err) = crate::plugin::effects::dispatch_host_event(
                         app,
-                        otto_plugin::HostEvent::ActiveProviderChanged { id: pid.clone() },
+                        savvagent_plugin::HostEvent::ActiveProviderChanged { id: pid.clone() },
                         0,
                     )
                     .await
@@ -1462,7 +1464,7 @@ async fn handle_model_command(app: &mut App, rest: &str, host_slot: &HostSlot) {
                         tracing::warn!(error = %err, "ActiveProviderChanged dispatch failed");
                     }
                 }
-                Err(otto_host::PoolError::NotRegistered(_)) => {
+                Err(savvagent_host::PoolError::NotRegistered(_)) => {
                     app.push_note(
                         rust_i18n::t!("notes.use-not-connected", name = prov.clone()).to_string(),
                     );
@@ -1644,7 +1646,7 @@ async fn do_resume_from_path(app: &mut App, host_slot: &HostSlot, path: &Path) {
 /// when no host is connected or the pool is empty, so the picker always
 /// has something to render.
 async fn refresh_cached_models(app: &mut App, host_slot: &HostSlot) {
-    let fallback = vec![otto_plugin::ModelEntry {
+    let fallback = vec![savvagent_plugin::ModelEntry {
         id: app.model.clone(),
         display_name: app.model.clone(),
     }];
@@ -1658,7 +1660,7 @@ async fn refresh_cached_models(app: &mut App, host_slot: &HostSlot) {
         app.cached_models = fallback;
         return;
     }
-    let mut rows: Vec<otto_plugin::ModelEntry> = Vec::new();
+    let mut rows: Vec<savvagent_plugin::ModelEntry> = Vec::new();
     for (pid, caps) in snapshot {
         for m in caps.models() {
             let display = if m.display_name.is_empty() {
@@ -1666,7 +1668,7 @@ async fn refresh_cached_models(app: &mut App, host_slot: &HostSlot) {
             } else {
                 m.display_name.clone()
             };
-            rows.push(otto_plugin::ModelEntry {
+            rows.push(savvagent_plugin::ModelEntry {
                 // `provider/model` qualifier carries the destination
                 // provider through the picker → SetActiveModel → host
                 // round-trip. `apply_pending_model_change` parses the
@@ -1721,7 +1723,7 @@ pub(crate) async fn apply_pending_model_change(
             app.push_note(rust_i18n::t!("notes.model-not-connected").to_string());
             return;
         };
-        let pid = match otto_protocol::ProviderId::new(prov) {
+        let pid = match savvagent_protocol::ProviderId::new(prov) {
             Ok(p) => p,
             Err(_) => {
                 app.push_note(rust_i18n::t!("notes.use-invalid-id", id = prov.clone()).to_string());
@@ -1739,7 +1741,7 @@ pub(crate) async fn apply_pending_model_change(
                     }
                     if let Err(err) = crate::plugin::effects::dispatch_host_event(
                         app,
-                        otto_plugin::HostEvent::ActiveProviderChanged { id: pid.clone() },
+                        savvagent_plugin::HostEvent::ActiveProviderChanged { id: pid.clone() },
                         0,
                     )
                     .await
@@ -1747,7 +1749,7 @@ pub(crate) async fn apply_pending_model_change(
                         tracing::warn!(error = %err, "ActiveProviderChanged dispatch failed");
                     }
                 }
-                Err(otto_host::PoolError::NotRegistered(_)) => {
+                Err(savvagent_host::PoolError::NotRegistered(_)) => {
                     app.push_note(
                         rust_i18n::t!("notes.use-not-connected", name = prov.clone()).to_string(),
                     );
@@ -1961,7 +1963,7 @@ pub(crate) async fn apply_pending_pool_add(
         Some(host) => {
             match host.add_provider(reg).await {
                 Ok(()) => host,
-                Err(otto_host::PoolError::AlreadyRegistered(_)) => {
+                Err(savvagent_host::PoolError::AlreadyRegistered(_)) => {
                     // Already in the pool — the auto-connect at startup
                     // (bootstrap_pool_host) already added it. Nothing to do.
                     // Don't push a note; this is the common "double-emit" path
@@ -2036,7 +2038,7 @@ pub(crate) async fn apply_pending_pool_add(
             app.push_note(w);
         }
         app.model = model.clone();
-        if let Ok(host_pid) = otto_protocol::ProviderId::new(spec.id) {
+        if let Ok(host_pid) = savvagent_protocol::ProviderId::new(spec.id) {
             if let Err(err) = host.set_active_provider(&host_pid).await {
                 tracing::warn!(
                     error = %err,
@@ -2047,10 +2049,10 @@ pub(crate) async fn apply_pending_pool_add(
         }
         host.set_model(model).await;
         app.refresh_splash_sandbox_from_host(host.sandbox_config());
-        if let Ok(pid) = otto_plugin::ProviderId::new(spec.id) {
+        if let Ok(pid) = savvagent_plugin::ProviderId::new(spec.id) {
             if let Err(err) = crate::plugin::effects::dispatch_host_event(
                 app,
-                otto_plugin::HostEvent::ActiveProviderChanged { id: pid },
+                savvagent_plugin::HostEvent::ActiveProviderChanged { id: pid },
                 0,
             )
             .await
@@ -2065,7 +2067,7 @@ pub(crate) async fn apply_pending_pool_add(
 }
 
 /// Drain `app.pending_routing_reload` (set by `Effect::ReloadRoutingRules`)
-/// and reload `~/.otto/routing.toml` via the host. No-op when nothing
+/// and reload `~/.savvagent/routing.toml` via the host. No-op when nothing
 /// is queued. Mirrors `apply_pending_model_change`'s drain pattern.
 pub(crate) async fn apply_pending_routing_reload(app: &mut App, host_slot: &HostSlot) {
     if app.pending_routing_reload.take().is_none() {
@@ -2103,12 +2105,12 @@ pub(crate) async fn apply_pending_routing_show(app: &mut App, host_slot: &HostSl
 
 /// Render `/route show` output as plain styled notes onto `App`. Pure
 /// function over the snapshot — no further host access required.
-fn render_routing_show(app: &mut App, rules: &otto_host::RoutingRules) {
+fn render_routing_show(app: &mut App, rules: &savvagent_host::RoutingRules) {
     if rules.rules.is_empty() {
         app.push_note(rust_i18n::t!("routing.show-no-rules").to_string());
     } else {
         app.push_note(rust_i18n::t!("routing.show-header").to_string());
-        let connected: Vec<otto_protocol::ProviderId> = app.connected_provider_ids();
+        let connected: Vec<savvagent_protocol::ProviderId> = app.connected_provider_ids();
         for (i, rule) in rules.rules.iter().enumerate() {
             let idx = i + 1;
             let match_desc = format_rule_match(&rule.match_);
@@ -2242,7 +2244,7 @@ pub(crate) async fn apply_pending_in_process_tools(app: &mut App, host_slot: &Ho
     }
 }
 
-fn format_rule_match(m: &otto_host::RuleMatch) -> String {
+fn format_rule_match(m: &savvagent_host::RuleMatch) -> String {
     let mut parts: Vec<String> = Vec::new();
     if let Some(b) = m.has_image {
         parts.push(format!("has_image={b}"));
@@ -2270,7 +2272,7 @@ fn format_rule_match(m: &otto_host::RuleMatch) -> String {
 }
 
 /// Resolve the effective model id for `provider_id`. Precedence (highest first):
-///   OTTO_MODEL env > ~/.otto/models.toml > routing.toml#default > spec.default_model.
+///   SAVVAGENT_MODEL env > ~/.savvagent/models.toml > routing.toml#default > spec.default_model.
 fn resolve_initial_model_for(spec: &ProviderSpec) -> String {
     resolve_initial_model_for_with_caps(spec, None).0
 }
@@ -2284,12 +2286,12 @@ fn resolve_initial_model_for(spec: &ProviderSpec) -> String {
 /// mismatch instead of a vendor `ModelNotFound` error on the first turn.
 fn resolve_initial_model_for_with_caps(
     spec: &ProviderSpec,
-    caps: Option<&otto_host::capabilities::ProviderCapabilities>,
+    caps: Option<&savvagent_host::capabilities::ProviderCapabilities>,
 ) -> (String, Option<String>) {
-    if let Ok(env_model) = std::env::var("OTTO_MODEL")
+    if let Ok(env_model) = std::env::var("SAVVAGENT_MODEL")
         && !env_model.is_empty()
     {
-        // OTTO_MODEL diagnostics live in legacy_model::resolve_legacy_model
+        // SAVVAGENT_MODEL diagnostics live in legacy_model::resolve_legacy_model
         // at bootstrap time; this path is the per-provider /connect resolution
         // and trusts whatever the user set.
         return (env_model, None);
@@ -2314,7 +2316,7 @@ fn resolve_initial_model_for_with_caps(
             }
             let warning = format!(
                 "routing.toml default '{}/{}' references a model not in {}'s \
-                 catalog; falling back to '{}'. Edit ~/.otto/routing.toml \
+                 catalog; falling back to '{}'. Edit ~/.savvagent/routing.toml \
                  and run /route reload to silence this.",
                 d.provider.as_str(),
                 d.model,
@@ -2332,7 +2334,7 @@ fn resolve_initial_model_for_with_caps(
 ///
 /// The pool is untouched — only the model field forwarded in future
 /// `CompleteRequest`s changes. History and tool state are preserved.
-/// Persistence to `~/.otto/models.toml` is the caller's responsibility
+/// Persistence to `~/.savvagent/models.toml` is the caller's responsibility
 /// (both call sites — `handle_model_command` and `apply_pending_model_change`
 /// — already handle that separately).
 async fn perform_model_change(new_model: String, host_slot: &HostSlot, app: &mut App) {
@@ -2345,7 +2347,7 @@ async fn perform_model_change(new_model: String, host_slot: &HostSlot, app: &mut
 
 /// `/sandbox` (no args) shows current status.
 /// `/sandbox on` / `/sandbox off` toggles the enabled flag and persists to
-/// `~/.otto/sandbox.toml`.
+/// `~/.savvagent/sandbox.toml`.
 ///
 /// Note: changing the setting takes effect the *next* time a host is built
 /// (i.e. after `/connect`), because the sandbox is applied at tool spawn time
@@ -2467,7 +2469,7 @@ async fn handle_disconnect_command(
         app.push_note(rust_i18n::t!("notes.disconnect-no-host").to_string());
         return;
     };
-    let pid = match otto_protocol::ProviderId::new(provider) {
+    let pid = match savvagent_protocol::ProviderId::new(provider) {
         Ok(p) => p,
         Err(_) => {
             app.push_note(rust_i18n::t!("notes.disconnect-invalid-id", id = provider).to_string());
@@ -2479,9 +2481,9 @@ async fn handle_disconnect_command(
         return;
     }
     let mode = if force {
-        otto_host::DisconnectMode::Force
+        savvagent_host::DisconnectMode::Force
     } else {
-        otto_host::DisconnectMode::Drain
+        savvagent_host::DisconnectMode::Drain
     };
     let mode_label = if force { "force" } else { "drain" };
     app.push_note(
@@ -2529,7 +2531,7 @@ async fn handle_use_command(app: &mut App, rest: &str, host_slot: &HostSlot) {
         app.push_note(rust_i18n::t!("notes.use-no-host").to_string());
         return;
     };
-    let pid = match otto_protocol::ProviderId::new(provider) {
+    let pid = match savvagent_protocol::ProviderId::new(provider) {
         Ok(p) => p,
         Err(_) => {
             app.push_note(rust_i18n::t!("notes.use-invalid-id", id = provider).to_string());
@@ -2564,7 +2566,7 @@ async fn handle_use_command(app: &mut App, rest: &str, host_slot: &HostSlot) {
             // marker in render_slot without polling.
             if let Err(err) = crate::plugin::effects::dispatch_host_event(
                 app,
-                otto_plugin::HostEvent::ActiveProviderChanged { id: pid.clone() },
+                savvagent_plugin::HostEvent::ActiveProviderChanged { id: pid.clone() },
                 0,
             )
             .await
@@ -2573,7 +2575,7 @@ async fn handle_use_command(app: &mut App, rest: &str, host_slot: &HostSlot) {
             }
             app.push_note(rust_i18n::t!("notes.use-switched", name = provider).to_string());
         }
-        Err(otto_host::PoolError::NotRegistered(_)) => {
+        Err(savvagent_host::PoolError::NotRegistered(_)) => {
             app.push_note(rust_i18n::t!("notes.use-not-connected", name = provider).to_string());
         }
         Err(e) => {
@@ -2726,7 +2728,7 @@ fn fmt_overrides(cfg: &SandboxConfig) -> String {
 async fn bootstrap_first_pool_host(
     spec: &'static ProviderSpec,
     reg: ProviderRegistration,
-    registered_caps: &otto_host::capabilities::ProviderCapabilities,
+    registered_caps: &savvagent_host::capabilities::ProviderCapabilities,
     host_slot: &HostSlot,
     project_root: &Path,
     tool_bins: &ToolBins,
@@ -2748,7 +2750,7 @@ async fn bootstrap_first_pool_host(
         .with_app_version(env!("CARGO_PKG_VERSION")),
     );
     cfg.providers = vec![reg];
-    cfg.startup_connect = otto_host::StartupConnectPolicy::All;
+    cfg.startup_connect = savvagent_host::StartupConnectPolicy::All;
     cfg.routing_rules_path = crate::routing_pref::routing_toml_path();
     match Host::start(cfg).await {
         Ok(h) => {
@@ -2897,7 +2899,7 @@ async fn perform_connect(
     } else {
         // Pool already exists — replace the entry if this provider is already
         // connected (re-key), or add it fresh otherwise. `replace_provider`
-        // handles both: see savvagent/otto#179.
+        // handles both: see savvagent/savvy-cli#179.
         let host = current_host(host_slot).await.expect("checked above");
         if let Err(e) = host.replace_provider(reg).await {
             app.push_note(
@@ -2953,7 +2955,7 @@ async fn perform_connect(
             // set_model are no-ops there; the drift-repair branch is
             // where both matter (the old host's current_model may still
             // be the stale value from startup).
-            if let Ok(host_pid) = otto_protocol::ProviderId::new(spec.id) {
+            if let Ok(host_pid) = savvagent_protocol::ProviderId::new(spec.id) {
                 if let Err(err) = host.set_active_provider(&host_pid).await {
                     tracing::warn!(
                         error = %err,
@@ -2965,10 +2967,10 @@ async fn perform_connect(
             host.set_model(model).await;
         }
         // Tell provider plugins to flip their active marker.
-        if let Ok(pid) = otto_plugin::ProviderId::new(spec.id) {
+        if let Ok(pid) = savvagent_plugin::ProviderId::new(spec.id) {
             if let Err(err) = crate::plugin::effects::dispatch_host_event(
                 app,
-                otto_plugin::HostEvent::ActiveProviderChanged { id: pid },
+                savvagent_plugin::HostEvent::ActiveProviderChanged { id: pid },
                 0,
             )
             .await
@@ -2993,11 +2995,11 @@ async fn perform_connect(
     // the splash HUD never flips to "Connected" and anything else subscribed
     // to `Connect` (telemetry, status indicators) is silently skipped.
     // Errors are warn-only so a buggy subscriber can't tank the connect.
-    match otto_plugin::ProviderId::new(spec.id) {
+    match savvagent_plugin::ProviderId::new(spec.id) {
         Ok(provider_id) => {
             if let Err(err) = crate::plugin::effects::dispatch_host_event(
                 app,
-                otto_plugin::HostEvent::ProviderRegistered {
+                savvagent_plugin::HostEvent::ProviderRegistered {
                     id: provider_id.clone(),
                     display_name: spec.display_name.to_string(),
                 },
@@ -3010,7 +3012,7 @@ async fn perform_connect(
             }
             if let Err(err) = crate::plugin::effects::dispatch_host_event(
                 app,
-                otto_plugin::HostEvent::Connect { provider_id },
+                savvagent_plugin::HostEvent::Connect { provider_id },
                 0,
             )
             .await
@@ -3027,7 +3029,7 @@ async fn perform_connect(
 }
 
 /// Translate a streaming [`TurnEvent`] from the host into the corresponding
-/// [`otto_plugin::HostEvent`], if any. Several `TurnEvent` variants
+/// [`savvagent_plugin::HostEvent`], if any. Several `TurnEvent` variants
 /// have no host-event analog (`IterationStarted` after the first,
 /// `TextDelta`, `PermissionRequested`, `BashNetworkRequested`,
 /// `ToolCallDenied`) and return `None`.
@@ -3042,13 +3044,13 @@ pub(crate) fn translate_turn_event_to_host_event(
     current_turn_id: &mut Option<u32>,
     next_tool_call_id: &mut u64,
     last_tool_call_id: &mut Option<u64>,
-) -> Option<otto_plugin::HostEvent> {
+) -> Option<savvagent_plugin::HostEvent> {
     match event {
         TurnEvent::IterationStarted { iteration } => {
             if *iteration == 1 && current_turn_id.is_none() {
                 *next_turn_id = next_turn_id.saturating_add(1);
                 *current_turn_id = Some(*next_turn_id);
-                Some(otto_plugin::HostEvent::TurnStart {
+                Some(savvagent_plugin::HostEvent::TurnStart {
                     turn_id: *next_turn_id,
                 })
             } else {
@@ -3058,7 +3060,7 @@ pub(crate) fn translate_turn_event_to_host_event(
         TurnEvent::ToolCallStarted { name, .. } => {
             *next_tool_call_id = next_tool_call_id.saturating_add(1);
             *last_tool_call_id = Some(*next_tool_call_id);
-            Some(otto_plugin::HostEvent::ToolCallStart {
+            Some(savvagent_plugin::HostEvent::ToolCallStart {
                 call_id: next_tool_call_id.to_string(),
                 tool: name.clone(),
             })
@@ -3078,7 +3080,7 @@ pub(crate) fn translate_turn_event_to_host_event(
                 );
                 return None;
             };
-            Some(otto_plugin::HostEvent::ToolCallEnd {
+            Some(savvagent_plugin::HostEvent::ToolCallEnd {
                 call_id: call_id.to_string(),
                 success: matches!(status, ToolCallStatus::Ok),
             })
@@ -3090,7 +3092,7 @@ pub(crate) fn translate_turn_event_to_host_event(
             // previous turn.
             *last_tool_call_id = None;
             let turn_id = current_turn_id.take().unwrap_or(0);
-            Some(otto_plugin::HostEvent::TurnEnd {
+            Some(savvagent_plugin::HostEvent::TurnEnd {
                 turn_id,
                 success: true,
             })
@@ -3099,7 +3101,7 @@ pub(crate) fn translate_turn_event_to_host_event(
             *last_tool_call_id = None;
             current_turn_id
                 .take()
-                .map(|turn_id| otto_plugin::HostEvent::TurnEnd {
+                .map(|turn_id| savvagent_plugin::HostEvent::TurnEnd {
                     turn_id,
                     success: false,
                 })
@@ -3107,7 +3109,7 @@ pub(crate) fn translate_turn_event_to_host_event(
         TurnEvent::SubagentStop {
             agent_name,
             success,
-        } => Some(otto_plugin::HostEvent::SubagentStop {
+        } => Some(savvagent_plugin::HostEvent::SubagentStop {
             agent_name: agent_name.clone(),
             success: *success,
         }),
@@ -3141,7 +3143,7 @@ async fn dispatch_failed_turn_end_on_exit(
     if synthesize_start {
         if let Err(err) = crate::plugin::effects::dispatch_host_event(
             app,
-            otto_plugin::HostEvent::TurnStart { turn_id },
+            savvagent_plugin::HostEvent::TurnStart { turn_id },
             0,
         )
         .await
@@ -3151,7 +3153,7 @@ async fn dispatch_failed_turn_end_on_exit(
     }
     if let Err(err) = crate::plugin::effects::dispatch_host_event(
         app,
-        otto_plugin::HostEvent::TurnEnd {
+        savvagent_plugin::HostEvent::TurnEnd {
             turn_id,
             success: false,
         },
@@ -3197,7 +3199,7 @@ async fn record_turn_error(
                 *next_turn_id = (*next_turn_id).max(synthetic);
                 if let Err(err) = crate::plugin::effects::dispatch_host_event(
                     app,
-                    otto_plugin::HostEvent::TurnStart { turn_id: synthetic },
+                    savvagent_plugin::HostEvent::TurnStart { turn_id: synthetic },
                     0,
                 )
                 .await
@@ -3212,7 +3214,7 @@ async fn record_turn_error(
         *last_tool_call_id = None;
         if let Err(err) = crate::plugin::effects::dispatch_host_event(
             app,
-            otto_plugin::HostEvent::TurnEnd {
+            savvagent_plugin::HostEvent::TurnEnd {
                 turn_id,
                 success: false,
             },
@@ -3226,7 +3228,7 @@ async fn record_turn_error(
     *turn_terminal_event_seen = false;
 }
 
-/// Attempt to create a [`otto_plugin::ContentRenderer`] for the
+/// Attempt to create a [`savvagent_plugin::ContentRenderer`] for the
 /// `Entry::Canvas` identified by `canvas_id` and register it in
 /// `app.canvas_registry`.
 ///
@@ -3240,7 +3242,10 @@ async fn record_turn_error(
 /// stays visible in the conversation log with its `source` field
 /// populated even when no renderer is available (e.g. when the plugin
 /// is disabled or the index hasn't been built yet).
-pub(crate) async fn create_canvas_renderer(app: &mut App, canvas_id: otto_plugin::ContentBlockId) {
+pub(crate) async fn create_canvas_renderer(
+    app: &mut App,
+    canvas_id: savvagent_plugin::ContentBlockId,
+) {
     // Extract the finalized source from the entry.
     let source = match app
         .entries
@@ -3316,14 +3321,18 @@ pub(crate) async fn create_canvas_renderer(app: &mut App, canvas_id: otto_plugin
 }
 
 /// Write the finalized canvas identified by `canvas_id` to
-/// `~/.otto/canvases/<unix>-<turn>-<block>.html`.
+/// `~/.savvagent/canvases/<unix>-<turn>-<block>.html`.
 ///
 /// Called immediately after [`create_canvas_renderer`] succeeds so the
 /// export is gated on full block reception. Failures are warn-logged;
 /// the canvas entry in the conversation log is unaffected. Disable
 /// auto-export by toggling the `internal:html-canvas` plugin off via
-/// `~/.otto/plugins.toml`.
-pub(crate) fn auto_export_canvas(app: &App, canvas_id: otto_plugin::ContentBlockId, turn_id: u32) {
+/// `~/.savvagent/plugins.toml`.
+pub(crate) fn auto_export_canvas(
+    app: &App,
+    canvas_id: savvagent_plugin::ContentBlockId,
+    turn_id: u32,
+) {
     use crate::app::Entry;
     use crate::plugin::builtin::html_canvas::auto_export::{
         auto_export_path, canvases_dir, write_canvas,
@@ -3373,7 +3382,7 @@ async fn maybe_emit_context_changed(app: &mut App, last_emitted: &mut u32) {
     *last_emitted = current;
     if let Err(err) = crate::plugin::effects::dispatch_host_event(
         app,
-        otto_plugin::HostEvent::ContextSizeChanged { tokens: current },
+        savvagent_plugin::HostEvent::ContextSizeChanged { tokens: current },
         0,
     )
     .await
@@ -3413,7 +3422,7 @@ async fn run_app(
     //   payload so we only emit when the value actually moves.
     let mut next_turn_id: u32 = 0;
     let mut current_turn_id: Option<u32> = None;
-    let mut current_turn_provider_id: Option<otto_protocol::ProviderId> = None;
+    let mut current_turn_provider_id: Option<savvagent_protocol::ProviderId> = None;
     let mut footer_pending_turn_id: Option<u32> = None;
     let mut turn_terminal_event_seen = false;
     let mut next_tool_call_id: u64 = 0;
@@ -3423,9 +3432,12 @@ async fn run_app(
 
     // Emit `HostEvent::HostStarting` exactly once. Subscribers (e.g.
     // future providers' auto-probe wiring) get one shot at startup.
-    if let Err(e) =
-        crate::plugin::effects::dispatch_host_event(app, otto_plugin::HostEvent::HostStarting, 0)
-            .await
+    if let Err(e) = crate::plugin::effects::dispatch_host_event(
+        app,
+        savvagent_plugin::HostEvent::HostStarting,
+        0,
+    )
+    .await
     {
         tracing::warn!(error = %e, "HostStarting dispatch failed");
     }
@@ -3435,11 +3447,11 @@ async fn run_app(
     // `ActiveProviderChanged` would only fire on the first `/use`
     // invocation, leaving the footer unmarked on startup.
     if let Some(initial_pid) = app.active_provider_id {
-        match otto_plugin::ProviderId::new(initial_pid) {
+        match savvagent_plugin::ProviderId::new(initial_pid) {
             Ok(id) => {
                 if let Err(e) = crate::plugin::effects::dispatch_host_event(
                     app,
-                    otto_plugin::HostEvent::ActiveProviderChanged { id },
+                    savvagent_plugin::HostEvent::ActiveProviderChanged { id },
                     0,
                 )
                 .await
@@ -3572,7 +3584,7 @@ async fn run_app(
                     if let Some(canvas_id) = html_block_stop_id {
                         create_canvas_renderer(app, canvas_id).await;
                         // Auto-export: write the finalized canvas to
-                        // ~/.otto/canvases/<unix>-<turn>-<block>.html.
+                        // ~/.savvagent/canvases/<unix>-<turn>-<block>.html.
                         // Runs after renderer creation so it only fires for
                         // fully-received blocks. Disable by toggling the
                         // internal:html-canvas plugin off via plugins.toml.
@@ -3583,8 +3595,8 @@ async fn run_app(
                         next_turn_id = next_turn_id.max(turn_id);
                         last_tool_call_id = None;
                         for host_event in [
-                            otto_plugin::HostEvent::TurnStart { turn_id },
-                            otto_plugin::HostEvent::TurnEnd {
+                            savvagent_plugin::HostEvent::TurnStart { turn_id },
+                            savvagent_plugin::HostEvent::TurnEnd {
                                 turn_id,
                                 success: false,
                             },
@@ -3613,7 +3625,7 @@ async fn run_app(
                                     app.last_transcript = Some(path);
                                     if let Err(err) = crate::plugin::effects::dispatch_host_event(
                                         app,
-                                        otto_plugin::HostEvent::TranscriptSaved {
+                                        savvagent_plugin::HostEvent::TranscriptSaved {
                                             path: saved_path,
                                         },
                                         0,
@@ -3749,14 +3761,14 @@ async fn run_app(
                 && !app.show_splash
                 && app.canvas_registry.image_protocol_available();
             let portable_kind = match me.kind {
-                MEK::Down(_) => Some(otto_plugin::MouseEventKind::Press),
-                MEK::Up(_) => Some(otto_plugin::MouseEventKind::Release),
+                MEK::Down(_) => Some(savvagent_plugin::MouseEventKind::Press),
+                MEK::Up(_) => Some(savvagent_plugin::MouseEventKind::Release),
                 _ => None,
             };
             if canvas_routable {
                 if let Some(kind) = portable_kind {
                     if let Some((cw, ch)) = app.canvas_registry.image_cell_size() {
-                        let cell = otto_canvas::CellPixelSize {
+                        let cell = savvagent_canvas::CellPixelSize {
                             width: cw,
                             height: ch,
                         };
@@ -3766,20 +3778,20 @@ async fn run_app(
                             // A press moves focus into the clicked canvas
                             // before the event is delivered, so the renderer
                             // sees the click as the focused element.
-                            if matches!(kind, otto_plugin::MouseEventKind::Press)
+                            if matches!(kind, savvagent_plugin::MouseEventKind::Press)
                                 && !app.is_canvas_focused(cid)
                             {
                                 app.focus_canvas(cid, None);
                             }
                             let button = match me.kind {
                                 MEK::Down(b) | MEK::Up(b) | MEK::Drag(b) => Some(match b {
-                                    CtMouseButton::Left => otto_plugin::MouseButton::Left,
-                                    CtMouseButton::Right => otto_plugin::MouseButton::Right,
-                                    CtMouseButton::Middle => otto_plugin::MouseButton::Middle,
+                                    CtMouseButton::Left => savvagent_plugin::MouseButton::Left,
+                                    CtMouseButton::Right => savvagent_plugin::MouseButton::Right,
+                                    CtMouseButton::Middle => savvagent_plugin::MouseButton::Middle,
                                 }),
                                 _ => None,
                             };
-                            let portable = otto_plugin::MouseEventPortable {
+                            let portable = savvagent_plugin::MouseEventPortable {
                                 kind,
                                 button,
                                 x_pixel: px,
@@ -3835,7 +3847,7 @@ async fn run_app(
         if !app.screen_stack.is_empty() {
             let portable = crate::plugin::convert::key_event_to_portable(*key);
             if portable.modifiers.ctrl
-                && matches!(portable.code, otto_plugin::KeyCodePortable::Char('d'))
+                && matches!(portable.code, savvagent_plugin::KeyCodePortable::Char('d'))
                 && global_quit_allowed(top_screen_id)
             {
                 dispatch_failed_turn_end_on_exit(
@@ -3959,7 +3971,7 @@ async fn run_app(
                             // subscriber must not block the turn.
                             if let Err(err) = crate::plugin::effects::dispatch_host_event(
                                 app,
-                                otto_plugin::HostEvent::PromptSubmitted {
+                                savvagent_plugin::HostEvent::PromptSubmitted {
                                     text: value.clone(),
                                 },
                                 0,
@@ -4051,11 +4063,13 @@ async fn run_app(
                                     Ok(Err(e)) => {
                                         let message = e.to_string();
                                         let auth_name =
-                                            if let otto_host::HostError::Provider { name, error } =
-                                                &e
+                                            if let savvagent_host::HostError::Provider {
+                                                name,
+                                                error,
+                                            } = &e
                                             {
                                                 (error.kind
-                                                    == otto_protocol::ErrorKind::Authentication)
+                                                    == savvagent_protocol::ErrorKind::Authentication)
                                                     .then(|| name.clone())
                                             } else {
                                                 None
@@ -4341,21 +4355,21 @@ async fn run_app(
     }
 }
 
-/// Dispatch a [`BoundAction`][otto_plugin::BoundAction] produced by the
+/// Dispatch a [`BoundAction`][savvagent_plugin::BoundAction] produced by the
 /// keybinding router. Logs and surfaces errors to the user via
 /// `push_styled_note` so a malformed binding or runtime error doesn't
 /// silently no-op a keystroke.
-pub(crate) async fn dispatch_bound_action(app: &mut App, action: otto_plugin::BoundAction) {
+pub(crate) async fn dispatch_bound_action(app: &mut App, action: savvagent_plugin::BoundAction) {
     match action {
-        otto_plugin::BoundAction::EmitEffect(effect) => {
+        savvagent_plugin::BoundAction::EmitEffect(effect) => {
             if let Err(e) = crate::plugin::effects::apply_effects(app, vec![effect]).await {
                 tracing::warn!(error = %e, "apply_effects from keybinding failed");
-                app.push_styled_note(otto_plugin::StyledLine::plain(format!(
+                app.push_styled_note(savvagent_plugin::StyledLine::plain(format!(
                     "Action failed: {e}"
                 )));
             }
         }
-        otto_plugin::BoundAction::RunSlash { name, args } => {
+        savvagent_plugin::BoundAction::RunSlash { name, args } => {
             let (reg, idx) = match (&app.plugin_registry, &app.plugin_indexes) {
                 (Some(r), Some(i)) => (r.clone(), i.clone()),
                 _ => {
@@ -4371,7 +4385,7 @@ pub(crate) async fn dispatch_bound_action(app: &mut App, action: otto_plugin::Bo
                 Ok(effs) => {
                     if let Err(e) = crate::plugin::effects::apply_effects(app, effs).await {
                         tracing::warn!(error = %e, command = %name, "apply_effects after slash dispatch failed");
-                        app.push_styled_note(otto_plugin::StyledLine::plain(
+                        app.push_styled_note(savvagent_plugin::StyledLine::plain(
                             rust_i18n::t!("notes.command-failed", err = format!("{e:#}"))
                                 .to_string(),
                         ));
@@ -4379,7 +4393,7 @@ pub(crate) async fn dispatch_bound_action(app: &mut App, action: otto_plugin::Bo
                 }
                 Err(e) => {
                     tracing::warn!(error = %e, command = %name, "slash dispatch failed");
-                    app.push_styled_note(otto_plugin::StyledLine::plain(
+                    app.push_styled_note(savvagent_plugin::StyledLine::plain(
                         rust_i18n::t!("notes.command-failed", err = format!("{e:#}")).to_string(),
                     ));
                 }
@@ -4415,7 +4429,7 @@ where
             // is a legacy fallback, unreachable while the Core
             // internal:connect plugin is installed (see the "/connect" arm
             // of `App::handle_command` in `app.rs`), but it should stay
-            // consistent with the live plugin path. See savvagent/otto#146.
+            // consistent with the live plugin path. See savvagent/savvy-cli#146.
             app.enter_api_key_for(spec, true);
             None
         }
@@ -4604,8 +4618,8 @@ async fn resolve_pending_permission(
 #[cfg(test)]
 mod model_validation_tests {
     use super::{ModelChangeOutcome, resolve_model_change, validate_model_id};
-    use otto_host::{ListModelsResponse, ModelInfo};
-    use otto_protocol::{ErrorKind, ProviderError};
+    use savvagent_host::{ListModelsResponse, ModelInfo};
+    use savvagent_protocol::{ErrorKind, ProviderError};
 
     fn info(id: &str) -> ModelInfo {
         ModelInfo {
@@ -5071,7 +5085,7 @@ mod apply_pending_pool_add_hostless_tests {
         // No stored DeepSeek key and no env fallback: try_build_registration
         // must resolve to `Unavailable`, the same shape a rejected-then
         // never-fixed key eventually collapses to once the caller clears it.
-        let _ = keyring::Entry::new("otto", "deepseek").map(|e| e.delete_credential());
+        let _ = keyring::Entry::new("savvagent", "deepseek").map(|e| e.delete_credential());
         // SAFETY: HOME_LOCK held for the test's lifetime; no other test
         // reads/writes DEEPSEEK_API_KEY concurrently.
         unsafe { std::env::remove_var("DEEPSEEK_API_KEY") };
@@ -5083,7 +5097,7 @@ mod apply_pending_pool_add_hostless_tests {
         );
 
         app.pending_pool_add = Some(PendingPoolAdd {
-            id: otto_plugin::ProviderId::new("deepseek").expect("valid id"),
+            id: savvagent_plugin::ProviderId::new("deepseek").expect("valid id"),
             display_name: "DeepSeek".into(),
         });
 
@@ -5116,7 +5130,7 @@ mod apply_pending_pool_add_hostless_tests {
         let (mut app, host_slot, project_root, tool_bins) = hostless_app().await;
 
         app.pending_pool_add = Some(PendingPoolAdd {
-            id: otto_plugin::ProviderId::new("not-a-real-provider").expect("valid id"),
+            id: savvagent_plugin::ProviderId::new("not-a-real-provider").expect("valid id"),
             display_name: "Not A Real Provider".into(),
         });
 
@@ -5129,7 +5143,7 @@ mod apply_pending_pool_add_hostless_tests {
 #[cfg(test)]
 mod connect_rejected_note_key_tests {
     use super::connect_rejected_note_key;
-    use otto_protocol::ErrorKind;
+    use savvagent_protocol::ErrorKind;
 
     #[test]
     fn keyed_authentication_rejection_uses_rekey_note() {
@@ -5295,9 +5309,9 @@ mod render_routing_show_tests {
     use super::*;
     use crate::app::{App, Entry};
     use async_trait::async_trait;
-    use otto_host::{DefaultPick, RoutingRule, RoutingRules, RuleMatch};
-    use otto_mcp::ProviderClient;
-    use otto_protocol::{
+    use savvagent_host::{DefaultPick, RoutingRule, RoutingRules, RuleMatch};
+    use savvagent_mcp::ProviderClient;
+    use savvagent_protocol::{
         CompleteRequest, CompleteResponse, ListModelsResponse, ProviderError, ProviderId,
         StreamEvent,
     };
@@ -5500,11 +5514,11 @@ mod render_routing_show_tests {
 #[cfg(test)]
 mod resolve_initial_model_for_tests {
     //! Pins the four precedence layers of `resolve_initial_model_for`:
-    //! `OTTO_MODEL` env > `~/.otto/models.toml` >
+    //! `SAVVAGENT_MODEL` env > `~/.savvagent/models.toml` >
     //! `routing.toml#default` > `spec.default_model`. All four tests
     //! use the workspace-wide `HOME_LOCK` guard + `HomeGuard` to
     //! redirect `$HOME` to a fresh tempdir and serialise against every
-    //! other `$HOME`-mutating test. `OTTO_MODEL` is set/unset
+    //! other `$HOME`-mutating test. `SAVVAGENT_MODEL` is set/unset
     //! inside the same critical section so the env-var precedence
     //! tests can't leak into a sibling test.
     use super::*;
@@ -5523,20 +5537,20 @@ mod resolve_initial_model_for_tests {
         }
     }
 
-    /// Write `body` to `~/.otto/<filename>` under the current
+    /// Write `body` to `~/.savvagent/<filename>` under the current
     /// `HomeGuard`'s tempdir.
     fn write_under_home(filename: &str, body: &str) {
         let home = std::env::var_os("HOME").expect("HOME set by HomeGuard");
-        let dir = std::path::PathBuf::from(home).join(".otto");
-        std::fs::create_dir_all(&dir).expect("create .otto dir");
+        let dir = std::path::PathBuf::from(home).join(".savvagent");
+        std::fs::create_dir_all(&dir).expect("create .savvagent dir");
         std::fs::write(dir.join(filename), body).expect("write file");
     }
 
-    /// Clear `OTTO_MODEL` so no ambient env pollutes the test.
+    /// Clear `SAVVAGENT_MODEL` so no ambient env pollutes the test.
     /// Safe because we hold `HOME_LOCK` for the test lifetime.
     fn clear_env() {
         // SAFETY: HOME_LOCK is held; no other test mutates env right now.
-        unsafe { std::env::remove_var("OTTO_MODEL") };
+        unsafe { std::env::remove_var("SAVVAGENT_MODEL") };
     }
 
     #[test]
@@ -5554,7 +5568,7 @@ anthropic = "from-models-toml"
         );
         write_under_home("routing.toml", r#"default = "anthropic/from-routing-toml""#);
         // SAFETY: HOME_LOCK held.
-        unsafe { std::env::set_var("OTTO_MODEL", "from-env") };
+        unsafe { std::env::set_var("SAVVAGENT_MODEL", "from-env") };
 
         let got = resolve_initial_model_for(&anthropic_spec());
         // Reset env BEFORE asserting so a failure doesn't pollute siblings.
@@ -5601,8 +5615,8 @@ anthropic = "from-models-toml"
         assert_eq!(got, "claude-haiku-4-5");
     }
 
-    fn caps_for(models: &[&str], default: &str) -> otto_host::ProviderCapabilities {
-        use otto_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
+    fn caps_for(models: &[&str], default: &str) -> savvagent_host::ProviderCapabilities {
+        use savvagent_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
         ProviderCapabilities::new(
             models
                 .iter()
@@ -5684,7 +5698,7 @@ mod canvas_key_tests {
         CANVAS_NEXT, CANVAS_PREV, adjacent_canvas, cycle_index, handle_focused_canvas_key,
     };
     use async_trait::async_trait;
-    use otto_plugin::{
+    use savvagent_plugin::{
         ContentBlockId, ContentRenderer, FocusableElement, Frame, KeyCodePortable,
         KeyEventPortable, KeyMods, PixelFormat, PixelSize, Rect,
     };
@@ -5698,7 +5712,7 @@ mod canvas_key_tests {
     mod startup_user_slash_command_tests {
         use super::*;
         use crate::test_helpers::{HOME_LOCK, HomeGuard};
-        use otto_plugin::PluginId;
+        use savvagent_plugin::PluginId;
 
         // Test-only HOME serialization intentionally spans the startup awaits
         // so concurrent tests can't race on the process-wide HOME override.
@@ -5708,7 +5722,7 @@ mod canvas_key_tests {
             let _lock = HOME_LOCK.lock().unwrap();
             let _home = HomeGuard::new();
             let project = tempfile::TempDir::new().unwrap();
-            let dir = project.path().join(".otto/commands");
+            let dir = project.path().join(".savvagent/commands");
             std::fs::create_dir_all(&dir).unwrap();
             std::fs::write(dir.join("exit.md"), "shadowed exit").unwrap();
 

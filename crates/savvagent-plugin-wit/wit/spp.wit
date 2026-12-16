@@ -1,26 +1,26 @@
-package otto:plugin@0.1.0;
+package savvagent:plugin@0.1.0;
 
-// SPP (Streamed Provider Protocol) types, mirrored from `otto-protocol`
+// SPP (Streamed Provider Protocol) types, mirrored from `savvagent-protocol`
 // field-for-field. Used by the `plugin-provider` world.
 //
 // Reality reconciliation vs the design spec (§3): the spec sketched these
-// under a separate `otto:spp@0.1.0` package. Keeping a second package
-// alongside `otto:plugin@0.1.0` in the same `wit/` directory would
+// under a separate `savvagent:spp@0.1.0` package. Keeping a second package
+// alongside `savvagent:plugin@0.1.0` in the same `wit/` directory would
 // force the WIT loader to walk a `deps/` subdir per the multi-package
 // convention, which complicates both `wit-parser` consumption (Task 1's
 // sanity test) and `wasmtime::component::bindgen!` (Task 2's host bindings).
-// Inlining SPP into the `otto:plugin` package under a sibling `spp`
+// Inlining SPP into the `savvagent:plugin` package under a sibling `spp`
 // interface keeps the directory flat, single-package, and unblocks both
-// callsites; the `From`/`Into` impls between `otto-protocol` and the
+// callsites; the `From`/`Into` impls between `savvagent-protocol` and the
 // generated bindings land in Task 2's `spp_convert.rs` regardless of
 // package shape.
 //
 // Task 2 reconciliation: The original sketch in Task 1 diverged from the
-// real `otto_protocol` types in several places (e.g. an extra `system`
+// real `savvagent_protocol` types in several places (e.g. an extra `system`
 // role variant, a `String` `tool-result` content, a `count-tokens` pair that
 // has no Rust counterpart, an inaccurate `provider-error` variant where the
 // real type is a struct with `kind`). This file now mirrors the actual
-// `otto_protocol` shapes verbatim. Where a WIT-only helper type is
+// `savvagent_protocol` shapes verbatim. Where a WIT-only helper type is
 // required by the plugin-provider world (e.g. `provider-manifest` returned
 // by `init`), it stays here but has no Rust counterpart and therefore no
 // `From`/`Into` impl in `spp_convert.rs`.
@@ -233,7 +233,7 @@ interface spp {
     // ---- Plugin-WIT-only types --------------------------------------
     //
     // The following types exist for the `plugin-provider` world contract
-    // but have NO counterpart in `otto-protocol`. They are not part
+    // but have NO counterpart in `savvagent-protocol`. They are not part
     // of SPP-the-wire-protocol; they describe what an external provider
     // plugin returns from its `init`/`count-tokens` exports so the host
     // can register it. No `From`/`Into` impls in `spp_convert.rs`.

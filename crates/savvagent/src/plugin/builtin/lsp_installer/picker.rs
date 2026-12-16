@@ -53,7 +53,7 @@ mod tests {
         let mut p = LspPicker::new();
         // Type "RUST" — should match the rust-analyzer entry even though
         // the catalog id is lowercase.
-        use otto_plugin::{KeyCodePortable, KeyEventPortable, KeyMods};
+        use savvagent_plugin::{KeyCodePortable, KeyEventPortable, KeyMods};
         for c in ['R', 'U', 'S', 'T'] {
             p.inner.on_key(KeyEventPortable {
                 code: KeyCodePortable::Char(c),

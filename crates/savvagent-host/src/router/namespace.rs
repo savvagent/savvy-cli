@@ -12,7 +12,7 @@
 //! Both functions are pure — they take ownership / borrow only of the
 //! values they need, never touch I/O.
 
-use otto_protocol::{ContentBlock, Message, ProviderId};
+use savvagent_protocol::{ContentBlock, Message, ProviderId};
 
 /// Rewrite every `ContentBlock::ToolUse.id` in `blocks` to
 /// `<provider_id>:<id>`. Idempotent: if a block's id is already prefixed
@@ -97,7 +97,7 @@ fn strip_block(block: &ContentBlock, prefix: &str) -> ContentBlock {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_protocol::Role;
+    use savvagent_protocol::Role;
     use serde_json::json;
 
     fn anth() -> ProviderId {

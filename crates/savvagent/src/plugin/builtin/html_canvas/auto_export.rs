@@ -1,9 +1,9 @@
 //! Auto-export each finalized HTML canvas to
-//! `~/.otto/canvases/<unix>-<turn>-<block>.html`.
+//! `~/.savvagent/canvases/<unix>-<turn>-<block>.html`.
 
 use std::path::{Path, PathBuf};
 
-use otto_plugin::ContentBlockId;
+use savvagent_plugin::ContentBlockId;
 
 /// Compute the auto-export path under `base_dir` for the given
 /// (turn_id, block_id) at the given unix timestamp.
@@ -48,7 +48,7 @@ pub fn canvases_dir() -> Option<PathBuf> {
     if raw.is_empty() {
         return None;
     }
-    Some(PathBuf::from(raw).join(".otto").join("canvases"))
+    Some(PathBuf::from(raw).join(".savvagent").join("canvases"))
 }
 
 #[cfg(test)]

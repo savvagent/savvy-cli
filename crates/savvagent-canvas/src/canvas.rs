@@ -4,7 +4,7 @@
 use std::fmt;
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     ContentBlockId, ContentRenderer, FocusableElement, Frame, PixelFormat, PixelSize,
 };
 
@@ -95,12 +95,12 @@ impl ContentRenderer for HtmlCanvas {
 
     async fn dispatch(
         &mut self,
-        event: otto_plugin::InputEvent,
-    ) -> Result<otto_plugin::InputOutcome, otto_plugin::PluginError> {
+        event: savvagent_plugin::InputEvent,
+    ) -> Result<savvagent_plugin::InputOutcome, savvagent_plugin::PluginError> {
         use blitz_dom::BaseDocument;
 
         if self.frozen {
-            return Ok(otto_plugin::InputOutcome {
+            return Ok(savvagent_plugin::InputOutcome {
                 effects: Vec::new(),
                 dirty: false,
             });
@@ -111,7 +111,7 @@ impl ContentRenderer for HtmlCanvas {
         let width = match self.last_render_width {
             Some(w) => w.max(1),
             None => {
-                return Ok(otto_plugin::InputOutcome {
+                return Ok(savvagent_plugin::InputOutcome {
                     effects: Vec::new(),
                     dirty: false,
                 });
@@ -137,7 +137,7 @@ impl ContentRenderer for HtmlCanvas {
         self.canvas_state = collect_state(base);
         self.canvas_state.focused = focused;
 
-        Ok(otto_plugin::InputOutcome {
+        Ok(savvagent_plugin::InputOutcome {
             effects: outcome.effect.into_iter().collect(),
             dirty: raw.dirty || outcome.dirty,
         })
@@ -197,9 +197,9 @@ impl ContentRenderer for HtmlCanvas {
         }
     }
 
-    fn restore_state(&mut self, bytes: &[u8]) -> Result<(), otto_plugin::PluginError> {
+    fn restore_state(&mut self, bytes: &[u8]) -> Result<(), savvagent_plugin::PluginError> {
         let state = crate::state::CanvasState::from_bytes(bytes)
-            .map_err(otto_plugin::PluginError::StateRestoreFailed)?;
+            .map_err(savvagent_plugin::PluginError::StateRestoreFailed)?;
         // Sync the focus index if the focusable cache is already populated
         // (best-effort; a subsequent render rebuilds the cache anyway).
         if let Some(focused_id) = state.focused.as_ref().and_then(|s| s.parse::<u32>().ok())
@@ -643,7 +643,9 @@ mod tests {
 
     #[tokio::test]
     async fn dispatch_link_click_returns_open_url_effect() {
-        use otto_plugin::{InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable};
+        use savvagent_plugin::{
+            InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable,
+        };
         let mut c = HtmlCanvas::new(
             ContentBlockId(10),
             "<!doctype html><body><a href='https://example.com' style='display:block;width:100px;height:50px'>x</a></body>",
@@ -661,18 +663,20 @@ mod tests {
         });
         let outcome = c.dispatch(ev).await.expect("dispatch ok");
         assert_eq!(outcome.effects.len(), 1, "expected one effect");
-        let otto_plugin::Effect::OpenUrl { url, target } =
+        let savvagent_plugin::Effect::OpenUrl { url, target } =
             outcome.effects.into_iter().next().unwrap()
         else {
             panic!("expected OpenUrl");
         };
         assert_eq!(url, "https://example.com");
-        assert_eq!(target, otto_plugin::UrlTarget::SystemBrowser);
+        assert_eq!(target, savvagent_plugin::UrlTarget::SystemBrowser);
     }
 
     #[tokio::test]
     async fn dispatch_drops_events_when_frozen() {
-        use otto_plugin::{InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable};
+        use savvagent_plugin::{
+            InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable,
+        };
         let mut c = HtmlCanvas::new(
             ContentBlockId(11),
             "<!doctype html><body><a href='x'>x</a></body>",
@@ -709,7 +713,9 @@ mod tests {
     /// first click and is empty again after the second.
     #[tokio::test]
     async fn details_toggle_persists_across_dispatch_via_state_log() {
-        use otto_plugin::{InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable};
+        use savvagent_plugin::{
+            InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable,
+        };
         let mut c = HtmlCanvas::new(
             ContentBlockId(12),
             "<!doctype html><body><details><summary style='display:block;width:80px;height:20px'>s</summary><p>body</p></details></body>",
@@ -772,7 +778,9 @@ mod tests {
 
     #[tokio::test]
     async fn snapshot_captures_open_details_after_toggle() {
-        use otto_plugin::{InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable};
+        use savvagent_plugin::{
+            InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable,
+        };
         let mut c = HtmlCanvas::new(
             ContentBlockId(21),
             "<!doctype html><body><details><summary style='display:block;width:80px;height:20px'>s</summary><p>y</p></details></body>",
@@ -823,7 +831,9 @@ mod tests {
 
     #[tokio::test]
     async fn restore_state_round_trips_open_details() {
-        use otto_plugin::{InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable};
+        use savvagent_plugin::{
+            InputEvent, KeyMods, MouseButton, MouseEventKind, MouseEventPortable,
+        };
         // Build canvas A, toggle a <details> open, snapshot it.
         let mut a = HtmlCanvas::new(
             ContentBlockId(30),
@@ -869,7 +879,7 @@ mod tests {
         });
         let err = c.restore_state(b"not json").unwrap_err();
         assert!(
-            matches!(err, otto_plugin::PluginError::StateRestoreFailed(_)),
+            matches!(err, savvagent_plugin::PluginError::StateRestoreFailed(_)),
             "expected StateRestoreFailed, got {err:?}",
         );
     }

@@ -25,10 +25,10 @@
 
 use std::path::Path;
 
-use otto_plugin::{Effect, PluginError, ScreenArgs, StyledLine};
-use otto_plugin_wasm::manifest::PluginManifest;
-use otto_plugin_wasm::trust::tree_hash;
 use reqwest::Client;
+use savvagent_plugin::{Effect, PluginError, ScreenArgs, StyledLine};
+use savvagent_plugin_wasm::manifest::PluginManifest;
+use savvagent_plugin_wasm::trust::tree_hash;
 
 const MAX_TOML_BYTES: usize = 64 * 1024;
 const MAX_WASM_BYTES: usize = 32 * 1024 * 1024;
@@ -206,7 +206,7 @@ mod http_tests {
     //! the tests skip rather than fail.
     //!
     //! These tests live next to `install` (rather than in
-    //! `tests/plugins_install.rs`) because `otto` is a binary
+    //! `tests/plugins_install.rs`) because `savvagent` is a binary
     //! crate with no public library API; integration tests cannot
     //! reach `install::install`. The `#[cfg(test)]` mod is the
     //! shortest path to coverage while keeping `install` private to
@@ -218,7 +218,7 @@ mod http_tests {
     fn fixture_path() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("..")
-            .join("otto-plugin-wasm")
+            .join("savvagent-plugin-wasm")
             .join("tests")
             .join("fixtures")
             .join("static.wasm")
@@ -257,7 +257,7 @@ id = "fixture.static"
 name = "Fixture Static"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 wasm = "{wasm_url}"
 "#
         );
@@ -364,7 +364,7 @@ id = "fixture.static"
 name = "Fixture Static"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#;
         let _m = server.mock(|when, then| {
             when.method(httpmock::Method::GET).path("/plugin.toml");

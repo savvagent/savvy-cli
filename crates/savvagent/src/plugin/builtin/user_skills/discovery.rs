@@ -1,10 +1,10 @@
 //! Five-tier discovery for `SKILL.md` definitions. Same precedence as
-//! sub-projects A, B, and C: project beats user, `.otto/` beats
+//! sub-projects A, B, and C: project beats user, `.savvagent/` beats
 //! `.claude/`. First-wins dedup by directory slug.
 //!
 //! The spec names four tiers; `<project>/.github/skills/` is a fifth,
 //! added because it is where Copilot CLI puts skills and where repos
-//! that predate otto already keep them. It sits
+//! that predate savvagent already keep them. It sits
 //! last among the project tiers and has no user-scope counterpart,
 //! because Copilot CLI only defines it inside a repository.
 //!
@@ -39,8 +39,8 @@ pub struct Discovered {
 pub fn discover(project_root: &Path, user_home: &Path) -> Discovered {
     let tiers = [
         (
-            project_root.join(".otto").join("skills"),
-            SkillScope::ProjectOtto,
+            project_root.join(".savvagent").join("skills"),
+            SkillScope::ProjectSavvagent,
         ),
         (
             project_root.join(".claude").join("skills"),
@@ -50,7 +50,10 @@ pub fn discover(project_root: &Path, user_home: &Path) -> Discovered {
             project_root.join(".github").join("skills"),
             SkillScope::ProjectGithub,
         ),
-        (user_home.join(".otto").join("skills"), SkillScope::UserOtto),
+        (
+            user_home.join(".savvagent").join("skills"),
+            SkillScope::UserSavvagent,
+        ),
         (
             user_home.join(".claude").join("skills"),
             SkillScope::UserClaude,
@@ -213,10 +216,10 @@ mod tests {
     fn finds_skills_in_all_five_tiers() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
-        write_skill(&project.path().join(".otto/skills"), "a", MINIMAL);
+        write_skill(&project.path().join(".savvagent/skills"), "a", MINIMAL);
         write_skill(&project.path().join(".claude/skills"), "b", MINIMAL);
         write_skill(&project.path().join(".github/skills"), "e", MINIMAL);
-        write_skill(&home.path().join(".otto/skills"), "c", MINIMAL);
+        write_skill(&home.path().join(".savvagent/skills"), "c", MINIMAL);
         write_skill(&home.path().join(".claude/skills"), "d", MINIMAL);
 
         let found = discover(project.path(), home.path()).skills;
@@ -227,7 +230,7 @@ mod tests {
 
     /// `.github/` is the lowest project tier, so a repo that keeps the
     /// same skill in both `.claude/` and `.github/` gets the `.claude/`
-    /// copy — the format otto's docs tell authors to write.
+    /// copy — the format savvagent's docs tell authors to write.
     #[test]
     fn precedence_project_claude_beats_project_github() {
         let project = tempdir().unwrap();
@@ -251,7 +254,7 @@ mod tests {
     /// But `.github/` is still a *project* tier, so it outranks every
     /// user tier — a repo's own skill wins over a same-named personal one.
     #[test]
-    fn precedence_project_github_beats_user_otto() {
+    fn precedence_project_github_beats_user_savvagent() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
         write_skill(
@@ -260,9 +263,9 @@ mod tests {
             "---\ndescription: project github\n---\nwinner",
         );
         write_skill(
-            &home.path().join(".otto/skills"),
+            &home.path().join(".savvagent/skills"),
             "dup",
-            "---\ndescription: user otto\n---\nloser",
+            "---\ndescription: user savvagent\n---\nloser",
         );
 
         let found = discover(project.path(), home.path()).skills;
@@ -281,13 +284,13 @@ mod tests {
     }
 
     #[test]
-    fn precedence_project_otto_beats_every_other_tier() {
+    fn precedence_project_savvagent_beats_every_other_tier() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
         write_skill(
-            &project.path().join(".otto/skills"),
+            &project.path().join(".savvagent/skills"),
             "dup",
-            "---\ndescription: project otto\n---\nwinner",
+            "---\ndescription: project savvagent\n---\nwinner",
         );
         write_skill(
             &project.path().join(".claude/skills"),
@@ -302,12 +305,12 @@ mod tests {
 
         let found = discover(project.path(), home.path()).skills;
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].description, "project otto");
-        assert_eq!(found[0].scope, SkillScope::ProjectOtto);
+        assert_eq!(found[0].description, "project savvagent");
+        assert_eq!(found[0].scope, SkillScope::ProjectSavvagent);
     }
 
     #[test]
-    fn precedence_project_claude_beats_user_otto() {
+    fn precedence_project_claude_beats_user_savvagent() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
         write_skill(
@@ -316,9 +319,9 @@ mod tests {
             "---\ndescription: project claude\n---\nwinner",
         );
         write_skill(
-            &home.path().join(".otto/skills"),
+            &home.path().join(".savvagent/skills"),
             "dup",
-            "---\ndescription: user otto\n---\nloser",
+            "---\ndescription: user savvagent\n---\nloser",
         );
 
         let found = discover(project.path(), home.path()).skills;
@@ -330,7 +333,7 @@ mod tests {
     fn directory_without_skill_md_is_skipped() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
-        let stray = project.path().join(".otto/skills/not-a-skill");
+        let stray = project.path().join(".savvagent/skills/not-a-skill");
         fs::create_dir_all(&stray).unwrap();
         fs::write(stray.join("README.md"), "nope").unwrap();
 
@@ -342,11 +345,15 @@ mod tests {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
         write_skill(
-            &project.path().join(".otto/skills"),
+            &project.path().join(".savvagent/skills"),
             "aaa-broken",
             "no frontmatter",
         );
-        write_skill(&project.path().join(".otto/skills"), "zzz-good", MINIMAL);
+        write_skill(
+            &project.path().join(".savvagent/skills"),
+            "zzz-good",
+            MINIMAL,
+        );
 
         let found = discover(project.path(), home.path()).skills;
         assert_eq!(found.len(), 1);
@@ -357,7 +364,11 @@ mod tests {
     fn invalid_slug_is_skipped() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
-        write_skill(&project.path().join(".otto/skills"), "Not_Valid", MINIMAL);
+        write_skill(
+            &project.path().join(".savvagent/skills"),
+            "Not_Valid",
+            MINIMAL,
+        );
         assert!(discover(project.path(), home.path()).skills.is_empty());
     }
 
@@ -365,7 +376,7 @@ mod tests {
     fn records_skill_root_and_source() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
-        let dir = write_skill(&project.path().join(".otto/skills"), "a", MINIMAL);
+        let dir = write_skill(&project.path().join(".savvagent/skills"), "a", MINIMAL);
 
         let found = discover(project.path(), home.path()).skills;
         assert_eq!(found[0].root, dir);
@@ -376,7 +387,7 @@ mod tests {
     fn detects_bundled_scripts_directory() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
-        let dir = write_skill(&project.path().join(".otto/skills"), "a", MINIMAL);
+        let dir = write_skill(&project.path().join(".savvagent/skills"), "a", MINIMAL);
         fs::create_dir_all(dir.join("scripts")).unwrap();
 
         let found = discover(project.path(), home.path()).skills;
@@ -387,7 +398,7 @@ mod tests {
     fn detects_bundled_script_by_extension() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
-        let dir = write_skill(&project.path().join(".otto/skills"), "a", MINIMAL);
+        let dir = write_skill(&project.path().join(".savvagent/skills"), "a", MINIMAL);
         fs::write(dir.join("setup.py"), "print('hi')").unwrap();
 
         let found = discover(project.path(), home.path()).skills;
@@ -398,7 +409,7 @@ mod tests {
     fn plain_skill_has_no_bundled_executables() {
         let project = tempdir().unwrap();
         let home = tempdir().unwrap();
-        let dir = write_skill(&project.path().join(".otto/skills"), "a", MINIMAL);
+        let dir = write_skill(&project.path().join(".savvagent/skills"), "a", MINIMAL);
         fs::write(dir.join("reference.md"), "notes").unwrap();
 
         let found = discover(project.path(), home.path()).skills;

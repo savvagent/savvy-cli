@@ -1,6 +1,6 @@
 use async_trait::async_trait;
-use otto_canvas::HtmlCanvas;
-use otto_plugin::{
+use savvagent_canvas::HtmlCanvas;
+use savvagent_plugin::{
     ContentBlockId, ContentRenderer, ContentRendererSpec, Contributions, Manifest, Plugin,
     PluginError, PluginId, PluginKind, SlashSpec, SystemPromptSegment,
 };

@@ -1,7 +1,7 @@
-//! Mechanical `From`/`Into` between `otto_protocol` SPP types and
+//! Mechanical `From`/`Into` between `savvagent_protocol` SPP types and
 //! the WIT bindings generated for the `plugin-provider` world.
 //!
-//! Round-trip discipline: every byte in a `otto_protocol` value must
+//! Round-trip discipline: every byte in a `savvagent_protocol` value must
 //! survive a conversion to its WIT mirror and back. The convention here
 //! is to provide both `From<spp::X> for wit::X` and `From<wit::X> for
 //! spp::X` for every protocol type; that gives the adapters in Tasks 4–6
@@ -12,7 +12,7 @@
 //! - [`wit::ProviderManifest`], [`wit::CountTokensRequest`],
 //!   [`wit::CountTokensResponse`] — these exist only as part of the
 //!   `plugin-provider` world's contract (returned by `init` / `count-tokens`
-//!   exports) and have no counterpart in `otto_protocol`. The provider
+//!   exports) and have no counterpart in `savvagent_protocol`. The provider
 //!   adapter in Task 6 reads them directly from the bindgen output.
 //!
 //! - [`wit::ListModelsResponse`] is converted *to* `spp::ListModelsResponse`
@@ -22,8 +22,8 @@
 //! array because WIT does not permit recursive type definitions. See the
 //! comment on `ContentBlock::ToolResult` for details.
 
-use crate::provider_world::otto::plugin::spp as wit;
-use otto_protocol as spp;
+use crate::provider_world::savvagent::plugin::spp as wit;
+use savvagent_protocol as spp;
 
 // ---- Role -----------------------------------------------------------
 impl From<spp::Role> for wit::Role {
@@ -130,7 +130,7 @@ impl From<spp::ContentBlock> for wit::ContentBlock {
             // A v0.19.0 WIT bump can introduce a typed Html variant.
             spp::ContentBlock::Html { source, state: _ } => {
                 tracing::debug!(
-                    target: "otto_plugin_wasm::spp_convert",
+                    target: "savvagent_plugin_wasm::spp_convert",
                     chars = source.len(),
                     "ContentBlock::Html crossing wasm boundary; degraded to Text",
                 );
@@ -152,7 +152,7 @@ impl From<wit::ContentBlock> for spp::ContentBlock {
                 tool_use_id: t.tool_use_id,
                 content: serde_json::from_str(&t.content_json).unwrap_or_else(|err| {
                     tracing::warn!(
-                        target: "otto_plugin_wasm::spp_convert",
+                        target: "savvagent_plugin_wasm::spp_convert",
                         field = "tool_result.content",
                         ?err,
                         "wasm guest emitted malformed JSON; falling back to empty content"
@@ -186,7 +186,7 @@ fn parse_wasm_json(field: &'static str, raw: &str) -> serde_json::Value {
         Ok(v) => v,
         Err(err) => {
             tracing::warn!(
-                target: "otto_plugin_wasm::spp_convert",
+                target: "savvagent_plugin_wasm::spp_convert",
                 field,
                 ?err,
                 "wasm guest emitted malformed JSON; falling back to Value::Null"
@@ -238,7 +238,7 @@ impl From<wit::ToolDef> for spp::ToolDef {
 // ---- ThinkingConfig -------------------------------------------------
 //
 // `spp::request::ThinkingConfig` is re-exported via the canonical
-// `otto_protocol::request::ThinkingConfig` path. We can't `use
+// `savvagent_protocol::request::ThinkingConfig` path. We can't `use
 // spp::ThinkingConfig` because it isn't re-exported at the crate root, so
 // reference it through the module path.
 impl From<spp::request::ThinkingConfig> for wit::ThinkingConfig {
@@ -595,8 +595,8 @@ impl From<wit::ProviderError> for spp::ProviderError {
 #[cfg(test)]
 mod roundtrip_tests {
     use super::*;
-    use otto_protocol::request::ThinkingConfig;
-    use otto_protocol::{
+    use savvagent_protocol::request::ThinkingConfig;
+    use savvagent_protocol::{
         BlockDelta, CompleteRequest, CompleteResponse, ContentBlock, ErrorKind, ImageSource,
         ListModelsResponse, MediaType, Message, ModelInfo, ProviderError, Role, StopReason,
         StreamEvent, ToolDef, Usage, UsageDelta,

@@ -1,28 +1,28 @@
 //! Shared traits and helpers for SPP-over-MCP integration.
 //!
-//! This crate sits between [`otto_protocol`] (pure types) and the actual
+//! This crate sits between [`savvagent_protocol`] (pure types) and the actual
 //! MCP transport plumbing. It defines the host-facing [`ProviderClient`]
 //! trait and the server-facing [`ProviderHandler`] trait so providers can be
 //! implemented against a stable abstraction. Concrete `rmcp`-based
 //! implementations (Streamable HTTP client, stdio server, etc.) layer on top
-//! and live in `otto-host` and per-provider crates.
+//! and live in `savvagent-host` and per-provider crates.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
 use async_trait::async_trait;
-use otto_protocol::{
+use savvagent_protocol::{
     CompleteRequest, CompleteResponse, ListModelsResponse, ProviderError, StreamEvent,
 };
 use tokio::sync::mpsc;
 
 /// Re-export of the MCP progress-notification discriminator.
-pub use otto_protocol::STREAM_EVENT_KIND;
+pub use savvagent_protocol::STREAM_EVENT_KIND;
 
 /// Host-side view of a provider MCP server.
 ///
 /// Implementations of this trait drive an MCP `tools/call` for the
-/// [`COMPLETE_TOOL_NAME`](otto_protocol::COMPLETE_TOOL_NAME) tool over
+/// [`COMPLETE_TOOL_NAME`](savvagent_protocol::COMPLETE_TOOL_NAME) tool over
 /// whatever transport they were constructed with (typically Streamable HTTP).
 ///
 /// When the caller wants streaming, it passes `events = Some(sender)` and the
@@ -40,12 +40,12 @@ pub trait ProviderClient: Send + Sync {
     /// List the models the underlying provider advertises.
     ///
     /// The default impl returns a [`ProviderError`] with kind
-    /// [`ErrorKind::NotImplemented`](otto_protocol::ErrorKind::NotImplemented)
+    /// [`ErrorKind::NotImplemented`](savvagent_protocol::ErrorKind::NotImplemented)
     /// so hosts can detect "not advertised" and fall through to optimistic
     /// model selection.
     async fn list_models(&self) -> Result<ListModelsResponse, ProviderError> {
         Err(ProviderError {
-            kind: otto_protocol::ErrorKind::NotImplemented,
+            kind: savvagent_protocol::ErrorKind::NotImplemented,
             message: "list_models not implemented by this provider".into(),
             retry_after_ms: None,
             provider_code: None,
@@ -73,12 +73,12 @@ pub trait ProviderHandler: Send + Sync {
     /// List the models this provider can serve.
     ///
     /// The default impl returns a [`ProviderError`] with kind
-    /// [`ErrorKind::NotImplemented`](otto_protocol::ErrorKind::NotImplemented)
+    /// [`ErrorKind::NotImplemented`](savvagent_protocol::ErrorKind::NotImplemented)
     /// and a message hosts treat as "list_models not advertised". Providers
     /// that can enumerate models should override this method.
     async fn list_models(&self) -> Result<ListModelsResponse, ProviderError> {
         Err(ProviderError {
-            kind: otto_protocol::ErrorKind::NotImplemented,
+            kind: savvagent_protocol::ErrorKind::NotImplemented,
             message: "list_models not implemented by this provider".into(),
             retry_after_ms: None,
             provider_code: None,
@@ -107,7 +107,7 @@ pub enum EmitError {
 }
 
 /// Convenience [`StreamEmitter`] backed by a tokio mpsc channel. Useful for
-/// in-process tests and as the default plumbing inside the otto host.
+/// in-process tests and as the default plumbing inside the savvagent host.
 pub struct ChannelEmitter {
     tx: mpsc::Sender<StreamEvent>,
 }
@@ -165,7 +165,7 @@ impl ProviderClient for InProcessProviderClient {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_protocol::{ContentBlock, Role, StopReason, Usage};
+    use savvagent_protocol::{ContentBlock, Role, StopReason, Usage};
 
     struct EchoHandler;
 
@@ -224,7 +224,10 @@ mod tests {
             .list_models()
             .await
             .expect_err("default impl errors");
-        assert!(matches!(err.kind, otto_protocol::ErrorKind::NotImplemented));
+        assert!(matches!(
+            err.kind,
+            savvagent_protocol::ErrorKind::NotImplemented
+        ));
         assert!(
             err.message.contains("list_models"),
             "message: {}",
@@ -246,7 +249,7 @@ mod tests {
             }
             async fn list_models(&self) -> Result<ListModelsResponse, ProviderError> {
                 Ok(ListModelsResponse {
-                    models: vec![otto_protocol::ModelInfo {
+                    models: vec![savvagent_protocol::ModelInfo {
                         id: "delegated".into(),
                         display_name: None,
                         context_window: None,

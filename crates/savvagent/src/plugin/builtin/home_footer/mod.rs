@@ -7,7 +7,7 @@
 //! segment on the right slot.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
     PluginKind, Region, SlotSpec, StyledLine, StyledSpan, ThemeColor,
 };

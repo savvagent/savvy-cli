@@ -16,7 +16,7 @@
 pub mod screen;
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, Screen, ScreenArgs,
     ScreenLayout, ScreenSpec, SlashSpec,
 };
@@ -163,7 +163,7 @@ mod tests {
             "model.picker",
             ScreenArgs::ModelPicker {
                 current_id: "gemini-2.5-flash".into(),
-                models: vec![otto_plugin::ModelEntry {
+                models: vec![savvagent_plugin::ModelEntry {
                     id: "gemini-2.5-flash".into(),
                     display_name: "Gemini 2.5 Flash".into(),
                 }],

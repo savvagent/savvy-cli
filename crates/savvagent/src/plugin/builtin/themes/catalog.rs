@@ -2,7 +2,7 @@
 //!
 //! Themes are runtime-selectable palettes applied at the render-path
 //! boundary; switching themes does not restructure the widget tree.
-//! Selection is loaded from `~/.otto/config.toml`'s `[theme]`
+//! Selection is loaded from `~/.savvagent/config.toml`'s `[theme]`
 //! section at startup and persisted on every successful `/theme <name>`
 //! invocation. The render path itself stays in `app.rs` / `ui.rs`; this
 //! module owns only the type, serialization, and disk I/O.
@@ -24,8 +24,8 @@ use std::path::Path;
 use std::str::FromStr;
 
 use crate::config_file::{ConfigFile, ThemeSection};
-use otto_plugin::{ThemeColor, ThemeEntry, ThemePalette};
 use ratatui_themes::ThemeName;
+use savvagent_plugin::{ThemeColor, ThemeEntry, ThemePalette};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// One of the TUI's selectable themes.

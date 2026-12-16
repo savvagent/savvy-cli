@@ -6,7 +6,7 @@
 //! and the close keystroke.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyCodePortable, KeyEventPortable, PluginError, Region, Screen, StyledLine, StyledSpan,
     TextMods, ThemeColor,
 };
@@ -180,7 +180,7 @@ impl Screen for ScrollableKeybindingsScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::KeyMods;
+    use savvagent_plugin::KeyMods;
 
     fn key(c: KeyCodePortable) -> KeyEventPortable {
         KeyEventPortable {

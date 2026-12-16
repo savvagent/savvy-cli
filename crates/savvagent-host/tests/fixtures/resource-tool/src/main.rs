@@ -1,4 +1,4 @@
-//! Minimal stdio MCP server used by the otto-host resource integration
+//! Minimal stdio MCP server used by the savvagent-host resource integration
 //! test.
 //!
 //! Surface:

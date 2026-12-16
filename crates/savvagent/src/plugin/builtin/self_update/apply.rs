@@ -3,13 +3,13 @@
 //! Invokes the cargo-dist installer script that ships with each GitHub
 //! Release. Unlike the previous implementation (which wrapped
 //! `self_update::backends::github::Update` and only swapped the main
-//! `otto` binary), this driver replaces every binary in the release
-//! archive — `otto` plus the six helper binaries
-//! (`otto-anthropic`, `otto-gemini`, `otto-openai`,
-//! `otto-tool-fs`, `otto-tool-bash`, `otto-tool-grep`).
+//! `savvagent` binary), this driver replaces every binary in the release
+//! archive — `savvagent` plus the six helper binaries
+//! (`savvagent-anthropic`, `savvagent-gemini`, `savvagent-openai`,
+//! `savvagent-tool-fs`, `savvagent-tool-bash`, `savvagent-tool-grep`).
 //!
-//! Mechanism: download the per-release installer (`otto-installer.sh`
-//! on Unix, `otto-installer.ps1` on Windows), then exec it through
+//! Mechanism: download the per-release installer (`savvagent-installer.sh`
+//! on Unix, `savvagent-installer.ps1` on Windows), then exec it through
 //! `sh` / `powershell`. The installer is the same script users invoke for
 //! a fresh install, so it already knows how to fetch the right archive
 //! for the host triple, extract every binary, and place them into the
@@ -29,12 +29,12 @@ use semver::Version;
 use super::UpdateState;
 
 const REPO_OWNER: &str = "savvagent";
-const REPO_NAME: &str = "otto";
+const REPO_NAME: &str = "savvy-cli";
 
 #[cfg(target_os = "windows")]
-const INSTALLER_FILENAME: &str = "otto-installer.ps1";
+const INSTALLER_FILENAME: &str = "savvagent-installer.ps1";
 #[cfg(not(target_os = "windows"))]
-const INSTALLER_FILENAME: &str = "otto-installer.sh";
+const INSTALLER_FILENAME: &str = "savvagent-installer.sh";
 
 fn installer_url(latest: &Version) -> String {
     format!(
@@ -71,7 +71,7 @@ impl Installer for CargoDistInstaller {
 async fn download_script(url: &str) -> anyhow::Result<String> {
     let resp = reqwest::Client::builder()
         .user_agent(concat!(
-            "otto-rs/",
+            "savvagent-rs/",
             env!("CARGO_PKG_VERSION"),
             " (self-update)"
         ))
@@ -237,8 +237,8 @@ mod tests {
     fn installer_url_targets_the_correct_release_asset() {
         let url = installer_url(&Version::parse("0.13.0").unwrap());
         assert!(
-            url.starts_with("https://github.com/savvagent/otto/releases/download/v0.13.0/"),
-            "url should target the savvagent/otto release for the requested tag: {url}"
+            url.starts_with("https://github.com/savvagent/savvy-cli/releases/download/v0.13.0/"),
+            "url should target the savvagent/savvy-cli release for the requested tag: {url}"
         );
         assert!(
             url.ends_with(INSTALLER_FILENAME),

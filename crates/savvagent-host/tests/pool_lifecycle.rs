@@ -5,12 +5,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use otto_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
-use otto_host::{
+use savvagent_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
+use savvagent_host::{
     DisconnectMode, Host, HostConfig, ProviderEndpoint, ProviderRegistration, StartupConnectPolicy,
 };
-use otto_mcp::ProviderClient;
-use otto_protocol::{
+use savvagent_mcp::ProviderClient;
+use savvagent_protocol::{
     CompleteRequest, CompleteResponse, ListModelsResponse, ProviderError, ProviderId, StreamEvent,
 };
 use tokio::sync::mpsc;
@@ -27,7 +27,7 @@ impl ProviderClient for EchoClient {
             id: "echo-0".into(),
             model: req.model.clone(),
             content: vec![],
-            stop_reason: otto_protocol::StopReason::EndTurn,
+            stop_reason: savvagent_protocol::StopReason::EndTurn,
             stop_sequence: None,
             usage: Default::default(),
         })
@@ -56,10 +56,10 @@ impl ProviderClient for TaggedClient {
         Ok(CompleteResponse {
             id: format!("{}-0", self.0),
             model: req.model.clone(),
-            content: vec![otto_protocol::ContentBlock::Text {
+            content: vec![savvagent_protocol::ContentBlock::Text {
                 text: self.0.into(),
             }],
-            stop_reason: otto_protocol::StopReason::EndTurn,
+            stop_reason: savvagent_protocol::StopReason::EndTurn,
             stop_sequence: None,
             usage: Default::default(),
         })
@@ -135,7 +135,7 @@ async fn add_provider_rejects_duplicate() {
     let err = host.add_provider(dup).await.unwrap_err();
     assert!(matches!(
         err,
-        otto_host::PoolError::AlreadyRegistered(ref id) if id.as_str() == "anthropic"
+        savvagent_host::PoolError::AlreadyRegistered(ref id) if id.as_str() == "anthropic"
     ));
 }
 
@@ -205,7 +205,7 @@ impl ProviderClient for StuckClient {
         // dropped during this sleep and `complete` never returns.
         tokio::time::sleep(Duration::from_secs(60)).await;
         Err(ProviderError {
-            kind: otto_protocol::ErrorKind::Internal,
+            kind: savvagent_protocol::ErrorKind::Internal,
             message: "should never reach here".into(),
             retry_after_ms: None,
             provider_code: None,
@@ -297,7 +297,7 @@ async fn set_active_provider_rejects_unknown() {
     let host = Host::start(cfg).await.unwrap();
     let bad = ProviderId::new("missing").unwrap();
     let err = host.set_active_provider(&bad).await.unwrap_err();
-    assert!(matches!(err, otto_host::PoolError::NotRegistered(_)));
+    assert!(matches!(err, savvagent_host::PoolError::NotRegistered(_)));
     // Active provider unchanged.
     assert_eq!(host.active_provider().await.as_str(), "anthropic");
 }
@@ -328,7 +328,7 @@ impl ProviderClient for GatedClient {
             id: "gated-0".into(),
             model: req.model.clone(),
             content: vec![],
-            stop_reason: otto_protocol::StopReason::EndTurn,
+            stop_reason: savvagent_protocol::StopReason::EndTurn,
             stop_sequence: None,
             usage: Default::default(),
         })
@@ -547,7 +547,7 @@ impl ProviderClient for CooperativeClient {
         // enough to clearly observe that the cancel fires well before it.
         tokio::time::sleep(Duration::from_secs(5)).await;
         Err(ProviderError {
-            kind: otto_protocol::ErrorKind::Internal,
+            kind: savvagent_protocol::ErrorKind::Internal,
             message: "should never reach here".into(),
             retry_after_ms: None,
             provider_code: None,
@@ -635,7 +635,7 @@ async fn force_disconnect_cooperative_cancel_short_circuits_grace() {
         .expect("turn task should resolve quickly after cooperative cancel")
         .expect("JoinHandle should not panic");
     assert!(
-        matches!(outcome, Err(otto_host::HostError::Cancelled(_))),
+        matches!(outcome, Err(savvagent_host::HostError::Cancelled(_))),
         "expected Err(HostError::Cancelled), got {outcome:?}"
     );
 }
@@ -677,7 +677,7 @@ async fn force_disconnect_emits_cancelled_event_on_wire() {
 
     let host = Arc::new(Host::start(cfg).await.unwrap());
 
-    let (events_tx, mut events_rx) = mpsc::channel::<otto_host::TurnEvent>(32);
+    let (events_tx, mut events_rx) = mpsc::channel::<savvagent_host::TurnEvent>(32);
 
     // Spawn the streaming turn; it holds the Sender end and emits events.
     let host_t = Arc::clone(&host);
@@ -709,7 +709,7 @@ async fn force_disconnect_emits_cancelled_event_on_wire() {
     let mut saw_cancelled = false;
     // Drain all buffered events.
     while let Ok(event) = events_rx.try_recv() {
-        if matches!(event, otto_host::TurnEvent::Cancelled { .. }) {
+        if matches!(event, savvagent_host::TurnEvent::Cancelled { .. }) {
             saw_cancelled = true;
         }
     }
@@ -761,7 +761,7 @@ async fn force_disconnect_emits_aborted_after_grace_on_wire() {
 
     let host = Arc::new(Host::start(cfg).await.unwrap());
 
-    let (events_tx, mut events_rx) = mpsc::channel::<otto_host::TurnEvent>(32);
+    let (events_tx, mut events_rx) = mpsc::channel::<savvagent_host::TurnEvent>(32);
 
     let host_t = Arc::clone(&host);
     let turn_handle =
@@ -791,8 +791,8 @@ async fn force_disconnect_emits_aborted_after_grace_on_wire() {
     let mut saw_cancelled = false;
     while let Ok(event) = events_rx.try_recv() {
         match event {
-            otto_host::TurnEvent::AbortedAfterGrace { .. } => saw_aborted = true,
-            otto_host::TurnEvent::Cancelled { .. } => saw_cancelled = true,
+            savvagent_host::TurnEvent::AbortedAfterGrace { .. } => saw_aborted = true,
+            savvagent_host::TurnEvent::Cancelled { .. } => saw_cancelled = true,
             _ => {}
         }
     }
@@ -876,7 +876,7 @@ async fn set_active_provider_preserves_history() {
 async fn host_start_refuses_empty_post_filter_pool() {
     // Reproduces the rollup-blocker: bootstrap built `providers=[local]`
     // (the only one whose key was available) but the user's
-    // `~/.otto/config.toml` carried `startup_providers=["anthropic"]`.
+    // `~/.savvagent/config.toml` carried `startup_providers=["anthropic"]`.
     // The startup_connect filter dropped `local`, leaving the pool empty.
     // Prior to the fix, Host::start fell back to `active_provider="local"`
     // and every turn hit `HostError::NoActiveProvider`. The contract now is

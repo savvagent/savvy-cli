@@ -1,4 +1,4 @@
-//! End-to-end test: spawn `otto-tool-fs` as a child process and exercise
+//! End-to-end test: spawn `savvagent-tool-fs` as a child process and exercise
 //! every tool over real MCP stdio framing.
 
 use rmcp::{
@@ -9,7 +9,7 @@ use rmcp::{
 use serde_json::json;
 use tempfile::tempdir;
 
-const BIN: &str = env!("CARGO_BIN_EXE_otto-tool-fs");
+const BIN: &str = env!("CARGO_BIN_EXE_savvagent-tool-fs");
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn lists_all_four_tools() {
@@ -35,7 +35,7 @@ async fn round_trip_through_child_process() {
 
     let dir_for_env = dir.path().to_path_buf();
     let transport = TokioChildProcess::new(tokio::process::Command::new(BIN).configure(|c| {
-        c.env("OTTO_TOOL_FS_ROOT", &dir_for_env);
+        c.env("SAVVAGENT_TOOL_FS_ROOT", &dir_for_env);
     }))
     .unwrap();
     let client = ().serve(transport).await.expect("client init");
@@ -122,7 +122,7 @@ async fn read_file_too_large_surfaces_error() {
 
     let dir_for_env = dir.path().to_path_buf();
     let transport = TokioChildProcess::new(tokio::process::Command::new(BIN).configure(|c| {
-        c.env("OTTO_TOOL_FS_ROOT", &dir_for_env);
+        c.env("SAVVAGENT_TOOL_FS_ROOT", &dir_for_env);
     }))
     .unwrap();
     let client = ().serve(transport).await.expect("client init");

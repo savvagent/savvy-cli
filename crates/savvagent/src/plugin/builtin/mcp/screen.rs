@@ -2,8 +2,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otto_host::{ConnectState, ToolServerStatus};
-use otto_plugin::{
+use savvagent_host::{ConnectState, ToolServerStatus};
+use savvagent_plugin::{
     Effect, KeyCodePortable, KeyEventPortable, PluginError, Region, Screen, StyledLine, StyledSpan,
     TextMods, ThemeColor,
 };
@@ -288,9 +288,9 @@ impl McpManagerScreen {
             .map_err(PluginError::Internal)?;
         let mut effects = vec![Self::push_note_effect(match auth {
             McpServerAuthSummary::Oauth => {
-                "Server added. Authorize it with `o`, then restart otto to apply changes."
+                "Server added. Authorize it with `o`, then restart savvagent to apply changes."
             }
-            _ => "Restart otto to apply changes.",
+            _ => "Restart savvagent to apply changes.",
         })];
         if let Some(secret) = secret {
             if let Err(err) = self.ops.save_secret(&name, &secret).await {
@@ -311,7 +311,7 @@ impl McpManagerScreen {
                 McpServerAuthSummary::Oauth => {
                     "oauth authorization required before restart".to_string()
                 }
-                _ => "restart otto to apply changes".to_string(),
+                _ => "restart savvagent to apply changes".to_string(),
             },
         );
         self.mode = Mode::List;
@@ -343,7 +343,9 @@ impl McpManagerScreen {
         self.skip_notes.remove(&name);
         self.statuses.retain(|status| status.name != name);
         self.rebuild_rows();
-        let mut effects = vec![Self::push_note_effect("Restart otto to apply changes.")];
+        let mut effects = vec![Self::push_note_effect(
+            "Restart savvagent to apply changes.",
+        )];
         if let Err(err) = self.ops.delete_secret(&name).await {
             effects.push(Self::push_note_effect(format!(
                 "server removed; stale credential could not be deleted: {err}"
@@ -392,7 +394,7 @@ impl McpManagerScreen {
             )),
             Effect::OpenUrl {
                 url: begin.authorization_url,
-                target: otto_plugin::UrlTarget::SystemBrowser,
+                target: savvagent_plugin::UrlTarget::SystemBrowser,
             },
         ])
     }
@@ -436,7 +438,7 @@ impl McpManagerScreen {
             crate::mcp_oauth::PollAuthorizationResult::Completed { message } => {
                 self.skip_notes.insert(
                     summary.name.clone(),
-                    "oauth authorized; restart otto to connect".to_string(),
+                    "oauth authorized; restart savvagent to connect".to_string(),
                 );
                 message
             }
@@ -740,7 +742,7 @@ fn build_row(
                 "not started: {}",
                 skip_note
                     .cloned()
-                    .unwrap_or_else(|| "restart otto to apply changes".to_string())
+                    .unwrap_or_else(|| "restart savvagent to apply changes".to_string())
             ),
             state_color: ThemeColor::Muted,
         },
@@ -817,7 +819,7 @@ fn split_args(raw: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::KeyMods;
+    use savvagent_plugin::KeyMods;
     use std::sync::Mutex;
 
     #[derive(Clone)]
@@ -1061,7 +1063,7 @@ mod tests {
     async fn authorize_and_check_oauth_emit_open_url_and_status_note() {
         let ops = Arc::new(StubOps::new(vec![]));
         *ops.poll_result.lock().unwrap() = crate::mcp_oauth::PollAuthorizationResult::Completed {
-            message: "OAuth authorization completed. Restart otto to use the server.".into(),
+            message: "OAuth authorization completed. Restart savvagent to use the server.".into(),
         };
         let mut screen = screen(ops.clone());
 
@@ -1097,14 +1099,14 @@ mod tests {
             .flat_map(|line| line.spans.into_iter().map(|span| span.text))
             .collect::<Vec<_>>()
             .join("\n");
-        assert!(joined.contains("oauth authorized; restart otto to connect"));
+        assert!(joined.contains("oauth authorized; restart savvagent to connect"));
     }
 
     #[tokio::test]
     async fn authorize_passes_missing_scope_hint_to_reauthorization() {
         let ops = Arc::new(StubOps::new(vec![ToolServerStatus {
             name: "remote".into(),
-            transport: otto_host::TransportKind::Http,
+            transport: savvagent_host::TransportKind::Http,
             state: ConnectState::Failed {
                 reason:
                     "oauth scope upgrade required for remote (missing scope: mcp.write); open /mcp to re-authorize"

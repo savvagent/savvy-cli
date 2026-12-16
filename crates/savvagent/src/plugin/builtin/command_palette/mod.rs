@@ -4,7 +4,7 @@
 pub mod screen;
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     BoundAction, ChordPortable, Contributions, Effect, KeyCodePortable, KeyEventPortable, KeyMods,
     KeyScope, KeybindingSpec, Manifest, Plugin, PluginError, PluginId, PluginKind, Region, Screen,
     ScreenArgs, ScreenLayout, ScreenSpec, SlotSpec, StyledLine,

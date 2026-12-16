@@ -16,14 +16,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use async_trait::async_trait;
-use otto_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
-use otto_host::{
+use savvagent_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
+use savvagent_host::{
     Host, HostConfig, PermissionDecision, PermissionPolicy, ProviderEndpoint, ProviderRegistration,
     StartupConnectPolicy, ToolCallContext, ToolDef,
 };
-use otto_mcp::ProviderClient;
-use otto_plugin::{InProcessToolHandler, InProcessToolHandlerArc};
-use otto_protocol::{
+use savvagent_mcp::ProviderClient;
+use savvagent_plugin::{InProcessToolHandler, InProcessToolHandlerArc};
+use savvagent_protocol::{
     CompleteRequest, CompleteResponse, ContentBlock, ListModelsResponse, ProviderError, ProviderId,
     StopReason, StreamEvent,
 };
@@ -140,7 +140,7 @@ async fn parent_dispatch_routes_in_process_tool() {
     // 1. Build the host. We use the pool path with one scripted provider
     //    so the host fully resolves (the legacy single-provider rmcp
     //    path tries to dial a real HTTP transport at start).
-    let project_root = std::env::temp_dir().join("otto-in-proc-dispatch-test");
+    let project_root = std::env::temp_dir().join("savvagent-in-proc-dispatch-test");
     let mut cfg = HostConfig::new(
         ProviderEndpoint::StreamableHttp {
             url: "http://unused".into(),
@@ -242,7 +242,7 @@ async fn host_session_id_defaults_to_unique_uuid() {
     // Two hosts built without `with_session_id` must produce distinct
     // UUIDs; both must be non-empty.
     let mk = || async {
-        let project_root = std::env::temp_dir().join("otto-session-id-uniqueness-test");
+        let project_root = std::env::temp_dir().join("savvagent-session-id-uniqueness-test");
         let mut cfg = HostConfig::new(
             ProviderEndpoint::StreamableHttp {
                 url: "http://unused".into(),

@@ -2,7 +2,7 @@
 //! `/resume <path>`.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyCodePortable, KeyEventPortable, PluginError, Region, Screen, StyledLine, ThemeColor,
     TranscriptHandle,
 };
@@ -85,7 +85,7 @@ impl Screen for ResumePickerScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::{KeyMods, Timestamp};
+    use savvagent_plugin::{KeyMods, Timestamp};
 
     fn key(c: KeyCodePortable) -> KeyEventPortable {
         KeyEventPortable {

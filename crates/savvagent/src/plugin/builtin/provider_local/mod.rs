@@ -2,16 +2,16 @@
 //!
 //! Unlike the other provider shims, this one needs no credentials. On
 //! `HostStarting` (and when the picker dispatches `connect local`) the plugin builds an in-process
-//! [`otto_mcp::ProviderClient`] and emits
-//! [`otto_plugin::Effect::RegisterProvider`]. The health-check is a
+//! [`savvagent_mcp::ProviderClient`] and emits
+//! [`savvagent_plugin::Effect::RegisterProvider`]. The health-check is a
 //! no-op; failures surface on the first turn.
 
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otto_host::{CostTier, ModelCapabilities, ProviderCapabilities, ProviderRegistration};
-use otto_mcp::{InProcessProviderClient, ProviderClient};
-use otto_plugin::{
+use savvagent_host::{CostTier, ModelCapabilities, ProviderCapabilities, ProviderRegistration};
+use savvagent_mcp::{InProcessProviderClient, ProviderClient};
+use savvagent_plugin::{
     Contributions, Effect, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
     PluginKind, ProviderId, ProviderSpec, Region, SlashSpec, SlotSpec, StyledLine, StyledSpan,
     TextMods, ThemeColor,
@@ -120,7 +120,7 @@ impl ProviderLocalPlugin {
                 }
             };
         let reg = ProviderRegistration::new(
-            otto_protocol::ProviderId::new(PROVIDER_ID)
+            savvagent_protocol::ProviderId::new(PROVIDER_ID)
                 .expect("PROVIDER_ID is a valid provider id"),
             DISPLAY_NAME,
             client,
@@ -313,8 +313,8 @@ mod tests {
     fn render_slot_marks_active_provider() {
         rust_i18n::set_locale("en");
         use async_trait::async_trait;
-        use otto_mcp::ProviderClient;
-        use otto_protocol::{
+        use savvagent_mcp::ProviderClient;
+        use savvagent_protocol::{
             CompleteRequest, CompleteResponse, ListModelsResponse, ProviderError, StreamEvent,
         };
         use tokio::sync::mpsc;

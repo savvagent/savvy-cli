@@ -1,4 +1,4 @@
-//! Manages `~/.otto/plugin-trust.toml` — the per-user trust ledger
+//! Manages `~/.savvagent/plugin-trust.toml` — the per-user trust ledger
 //! for external plugins.
 //!
 //! Trust unit: SHA-256 over the plugin's full directory tree
@@ -54,7 +54,7 @@ pub struct TrustRecord {
 }
 
 impl TrustFile {
-    /// Load the trust file from `<home_dir>/.otto/plugin-trust.toml`.
+    /// Load the trust file from `<home_dir>/.savvagent/plugin-trust.toml`.
     ///
     /// Returns `Ok(TrustFile::default())` if the file does not exist —
     /// fresh installs have no ledger. Malformed TOML, on the other hand,
@@ -62,7 +62,7 @@ impl TrustFile {
     /// empty ledger from a corrupted file, because that would silently
     /// reset every prior trust decision.
     pub fn load(home_dir: &Path) -> Result<Self, WasmPluginError> {
-        let path = home_dir.join(".otto/plugin-trust.toml");
+        let path = home_dir.join(".savvagent/plugin-trust.toml");
         if !path.exists() {
             return Ok(TrustFile::default());
         }
@@ -71,12 +71,12 @@ impl TrustFile {
         toml::from_str(&text).map_err(|e| WasmPluginError::Manifest(path, e.to_string()))
     }
 
-    /// Persist the trust file to `<home_dir>/.otto/plugin-trust.toml`,
+    /// Persist the trust file to `<home_dir>/.savvagent/plugin-trust.toml`,
     /// creating intermediate directories as needed.
     ///
     /// **Non-atomic** — see the module-level doc.
     pub fn save(&self, home_dir: &Path) -> Result<(), WasmPluginError> {
-        let path = home_dir.join(".otto/plugin-trust.toml");
+        let path = home_dir.join(".savvagent/plugin-trust.toml");
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|e| WasmPluginError::Io(parent.to_path_buf(), e))?;
@@ -325,7 +325,7 @@ mod tests {
     #[test]
     fn malformed_trust_file_errors_not_silently_empty() {
         let tmp = tempfile::tempdir().unwrap();
-        let path = tmp.path().join(".otto/plugin-trust.toml");
+        let path = tmp.path().join(".savvagent/plugin-trust.toml");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, "this isn't toml = ::").unwrap();
         let err = TrustFile::load(tmp.path()).unwrap_err();

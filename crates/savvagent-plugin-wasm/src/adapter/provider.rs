@@ -1,7 +1,7 @@
 //! `plugin-provider` world adapter.
 //!
 //! Bridges a wasm component implementing the `plugin-provider` world to
-//! [`otto_mcp::ProviderClient`] — the host-facing trait every provider
+//! [`savvagent_mcp::ProviderClient`] — the host-facing trait every provider
 //! impl (in-process, MCP-over-HTTP, or now wasm) presents.
 //!
 //! ## Concurrency model
@@ -60,8 +60,8 @@ use tokio::sync::{Mutex, mpsc};
 use wasmtime::Store;
 use wasmtime::component::{Component, HasSelf, Linker};
 
-use otto_mcp::ProviderClient;
-use otto_protocol::{
+use savvagent_mcp::ProviderClient;
+use savvagent_protocol::{
     CompleteRequest, CompleteResponse, ErrorKind, ListModelsResponse, ProviderError, StreamEvent,
 };
 
@@ -73,7 +73,7 @@ use crate::host_imports::{
 use crate::manifest::PluginManifest as DiskManifest;
 use crate::provider_world::{
     PluginProvider, PluginProviderImports, PluginProviderPre,
-    otto::plugin::{
+    savvagent::plugin::{
         http_capability as http_wit, keyring_capability as keyring_wit,
         progress_capability as progress_wit, spp as spp_wit, types as wit,
     },
@@ -114,17 +114,17 @@ impl PluginProviderImports for ProviderHostState {
     }
 }
 
-// `otto:plugin/types` is the shared (and now `with:`-aliased)
+// `savvagent:plugin/types` is the shared (and now `with:`-aliased)
 // types interface. Its bindgen trait surface is empty; the impl is a
 // formality the linker needs.
 impl wit::Host for ProviderHostState {}
 
-// `otto:plugin/spp` — bindgen-generated empty Host trait. The spp
+// `savvagent:plugin/spp` — bindgen-generated empty Host trait. The spp
 // interface is type-only (no functions imported by the world), so this
 // is also a no-op marker.
 impl spp_wit::Host for ProviderHostState {}
 
-// `otto:plugin/http-capability`
+// `savvagent:plugin/http-capability`
 impl http_wit::Host for ProviderHostState {
     async fn fetch(
         &mut self,
@@ -141,12 +141,12 @@ impl http_wit::Host for ProviderHostState {
         // failure path total without invoking unimplemented!/panic; see
         // the module docs for the rationale.
         Err(http_wit::HttpError::Transport(
-            "fetch-stream is not supported by this host (otto v0.18.0)".to_string(),
+            "fetch-stream is not supported by this host (savvagent v0.18.0)".to_string(),
         ))
     }
 }
 
-// `otto:plugin/http-capability/http-stream` — resource host impl.
+// `savvagent:plugin/http-capability/http-stream` — resource host impl.
 // Required by the bindgen even though we never construct one: every
 // method on the resource must be wired so the linker knows what to do
 // if a plugin somehow obtains a handle. We return Transport for all of
@@ -168,7 +168,7 @@ impl http_wit::HostHttpStream for ProviderHostState {
         _rep: wasmtime::component::Resource<http_wit::HttpStream>,
     ) -> Result<Option<Vec<u8>>, http_wit::HttpError> {
         Err(http_wit::HttpError::Transport(
-            "fetch-stream is not supported by this host (otto v0.18.0)".to_string(),
+            "fetch-stream is not supported by this host (savvagent v0.18.0)".to_string(),
         ))
     }
 
@@ -180,14 +180,14 @@ impl http_wit::HostHttpStream for ProviderHostState {
     }
 }
 
-// `otto:plugin/keyring-capability`
+// `savvagent:plugin/keyring-capability`
 impl keyring_wit::Host for ProviderHostState {
     async fn get(&mut self, account: String) -> Result<String, keyring_wit::KeyringError> {
         self.keyring.get(&account)
     }
 }
 
-// `otto:plugin/progress-capability`
+// `savvagent:plugin/progress-capability`
 impl progress_wit::Host for ProviderHostState {
     async fn emit_stream_event(&mut self, event: progress_wit::StreamEvent) {
         self.progress.emit(event).await;
@@ -462,7 +462,7 @@ impl ProviderClient for WasmProviderClient {
 
 /// Free-form `count-tokens` request used by [`WasmProviderClient::count_tokens`].
 ///
-/// `count-tokens` has no [`otto_protocol`] counterpart, so we
+/// `count-tokens` has no [`savvagent_protocol`] counterpart, so we
 /// declare a small local type rather than dragging the WIT-level type
 /// out into the public surface.
 #[derive(Debug, Clone)]
@@ -470,7 +470,7 @@ pub struct CountTokensRequest {
     /// Model id the count is being computed against.
     pub model: String,
     /// Messages whose token count the plugin should compute.
-    pub messages: Vec<otto_protocol::Message>,
+    pub messages: Vec<savvagent_protocol::Message>,
 }
 
 /// Free-form `count-tokens` response. Mirrors the WIT-side record

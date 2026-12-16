@@ -1,4 +1,4 @@
-//! User-edited routing rules from `~/.otto/routing.toml`.
+//! User-edited routing rules from `~/.savvagent/routing.toml`.
 //!
 //! Layer 3 of the router stack. The rules are parsed once at
 //! `Host::start` and re-parsed on `/route reload`; the evaluator is a
@@ -17,7 +17,7 @@
 
 use std::path::{Path, PathBuf};
 
-use otto_protocol::ProviderId;
+use savvagent_protocol::ProviderId;
 use serde::Deserialize;
 
 use crate::router::modality::RequiredModalities;
@@ -28,7 +28,7 @@ use crate::router::modality::RequiredModalities;
 /// warning and an empty rule set.
 pub const ROUTING_RULES_SCHEMA_VERSION: u32 = 1;
 
-/// In-memory representation of `~/.otto/routing.toml`.
+/// In-memory representation of `~/.savvagent/routing.toml`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RoutingRules {
     /// Optional default `provider/model` from the file's `default = "..."`.

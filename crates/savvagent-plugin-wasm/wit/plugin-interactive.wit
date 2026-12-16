@@ -1,4 +1,4 @@
-package otto:plugin@0.1.0;
+package savvagent:plugin@0.1.0;
 
 // Per-screen instance interface, exported by interactive-world plugins.
 //
@@ -16,13 +16,13 @@ package otto:plugin@0.1.0;
 // already sync-returns-Vec<StyledLine>, so a draw-buffer model would add
 // unsafe pointer wiring for no functional gain (and conflict with the
 // crate's `#![forbid(unsafe_code)]` policy). See
-// `crates/otto-plugin/src/screen.rs` for the trait this world adapts
+// `crates/savvagent-plugin/src/screen.rs` for the trait this world adapts
 // onto.
 interface screens {
     use types.{plugin-error, effect, key-event-portable, region, styled-line};
 
     record screen-args {
-        // Serialized `otto_plugin::ScreenArgs` (matches the parent
+        // Serialized `savvagent_plugin::ScreenArgs` (matches the parent
         // crate's `ScreenArgs` shape; JSON keeps us out of an arms race
         // with future ScreenArgs additions).
         invocation-json: string,

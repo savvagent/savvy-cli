@@ -4,14 +4,14 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use otto_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
-use otto_host::pre_tool_gate::{PreToolDecision, PreToolUseGate};
-use otto_host::{
+use savvagent_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
+use savvagent_host::pre_tool_gate::{PreToolDecision, PreToolUseGate};
+use savvagent_host::{
     Host, HostConfig, ProviderEndpoint, ProviderRegistration, SUBAGENT_NAME, StartupConnectPolicy,
     SubHost, SubagentContext,
 };
-use otto_mcp::ProviderClient;
-use otto_protocol::{
+use savvagent_mcp::ProviderClient;
+use savvagent_protocol::{
     CompleteRequest, CompleteResponse, ContentBlock, ListModelsResponse, ProviderError, ProviderId,
     StopReason, StreamEvent, ToolDef,
 };

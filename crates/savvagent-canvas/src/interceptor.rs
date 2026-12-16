@@ -10,7 +10,7 @@
 #![warn(missing_docs)]
 
 use blitz_dom::{BaseDocument, ElementData, local_name, qual_name};
-use otto_plugin::{Effect, UrlTarget};
+use savvagent_plugin::{Effect, UrlTarget};
 
 /// Examine the node at `target_node`; if it triggers a default
 /// action, return the `Effect` to apply. Returns `None` for
@@ -445,10 +445,10 @@ mod tests {
         let base: &mut BaseDocument = doc.as_mut();
         let outcome = crate::interceptor::intercept_mut(base, Some(btn_id));
         match outcome.effect {
-            Some(otto_plugin::Effect::OpenUrl { url, target }) => {
+            Some(savvagent_plugin::Effect::OpenUrl { url, target }) => {
                 assert!(url.starts_with("./review.md"), "url was {url:?}");
                 assert!(url.contains("title=hello"), "expected query string");
-                assert_eq!(target, otto_plugin::UrlTarget::ContinueConversation);
+                assert_eq!(target, savvagent_plugin::UrlTarget::ContinueConversation);
             }
             other => panic!("expected OpenUrl, got {other:?}"),
         }

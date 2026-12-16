@@ -16,8 +16,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otto_plugin::{InProcessToolHandler, InProcessToolHandlerArc};
-use otto_protocol::ToolDef;
+use savvagent_plugin::{InProcessToolHandler, InProcessToolHandlerArc};
+use savvagent_protocol::ToolDef;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -226,7 +226,7 @@ mod tests {
         let index = SkillIndex::empty();
         index
             .replace(vec![
-                spec("alpha", SkillScope::ProjectOtto, false),
+                spec("alpha", SkillScope::ProjectSavvagent, false),
                 spec("beta", SkillScope::UserClaude, false),
             ])
             .await;
@@ -247,7 +247,7 @@ mod tests {
     async fn known_skill_returns_body_and_root() {
         let index = SkillIndex::empty();
         index
-            .replace(vec![spec("alpha", SkillScope::UserOtto, false)])
+            .replace(vec![spec("alpha", SkillScope::UserSavvagent, false)])
             .await;
         let h = SkillToolHandler::new(index, PathBuf::from("/project"), empty_trust());
 
@@ -272,8 +272,8 @@ mod tests {
         let index = SkillIndex::empty();
         index
             .replace(vec![
-                spec("rust-engineer", SkillScope::UserOtto, false),
-                spec("tui-engineer", SkillScope::UserOtto, false),
+                spec("rust-engineer", SkillScope::UserSavvagent, false),
+                spec("tui-engineer", SkillScope::UserSavvagent, false),
             ])
             .await;
         let h = SkillToolHandler::new(index, PathBuf::from("/p"), empty_trust());
@@ -307,7 +307,7 @@ mod tests {
     async fn untrusted_project_skill_with_scripts_is_refused() {
         let index = SkillIndex::empty();
         index
-            .replace(vec![spec("deployer", SkillScope::ProjectOtto, true)])
+            .replace(vec![spec("deployer", SkillScope::ProjectSavvagent, true)])
             .await;
         let h = SkillToolHandler::new(index, PathBuf::from("/repo"), empty_trust());
 
@@ -329,7 +329,7 @@ mod tests {
 
         let index = SkillIndex::empty();
         index
-            .replace(vec![spec("deployer", SkillScope::ProjectOtto, true)])
+            .replace(vec![spec("deployer", SkillScope::ProjectSavvagent, true)])
             .await;
         let h = SkillToolHandler::new(index, project, trust);
 
@@ -353,7 +353,7 @@ mod tests {
 
         let index = SkillIndex::empty();
         index
-            .replace(vec![spec("deployer", SkillScope::ProjectOtto, true)])
+            .replace(vec![spec("deployer", SkillScope::ProjectSavvagent, true)])
             .await;
         let h = SkillToolHandler::new(index, project, trust);
 

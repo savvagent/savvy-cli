@@ -42,9 +42,9 @@ pub enum WasmPluginError {
     #[error("plugin {0} declares exports {1:?} but wasm exports {2:?}")]
     ExportMismatch(String, Vec<String>, Vec<String>),
 
-    /// Plugin's required `otto` version range is unsatisfiable by the
+    /// Plugin's required `savvagent` version range is unsatisfiable by the
     /// running build.
-    #[error("plugin {0} requires otto {1} but this build provides {2}")]
+    #[error("plugin {0} requires savvagent {1} but this build provides {2}")]
     VersionMismatch(String, String, String),
 
     /// `tree_hash` of the plugin directory does not match the recorded

@@ -50,13 +50,13 @@ use axum::{
     response::{IntoResponse, Response},
     routing::post,
 };
-use otto_host::{
+use savvagent_host::{
     Host, HostConfig, PermissionDecision, PermissionPolicy, ProviderEndpoint, ProviderRegistration,
     StartupConnectPolicy,
     capabilities::{CostTier, ModelCapabilities, ProviderCapabilities},
 };
-use otto_mcp::{InProcessProviderClient, ProviderClient};
-use otto_protocol::{ContentBlock, ProviderId};
+use savvagent_mcp::{InProcessProviderClient, ProviderClient};
+use savvagent_protocol::{ContentBlock, ProviderId};
 use serde_json::{Value, json};
 use std::sync::Mutex;
 
@@ -219,8 +219,8 @@ async fn build_two_provider_host(anth_base: String, gemini_base: String) -> Host
         "claude-test",
     );
     // Use a transient permissions policy so the test never touches
-    // `~/.otto/permissions.toml`.
-    let project_root = std::env::temp_dir().join("otto-cross-provider-history-test");
+    // `~/.savvagent/permissions.toml`.
+    let project_root = std::env::temp_dir().join("savvagent-cross-provider-history-test");
     cfg.policy = Some(PermissionPolicy::transient(project_root.clone()));
     cfg.project_root = project_root;
     cfg.providers = vec![

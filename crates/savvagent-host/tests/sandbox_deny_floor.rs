@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use otto_host::{SandboxConfig, SandboxMode, apply_sandbox};
+use savvagent_host::{SandboxConfig, SandboxMode, apply_sandbox};
 
 fn bwrap_available() -> bool {
     std::env::var_os("PATH")

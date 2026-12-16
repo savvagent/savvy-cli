@@ -1,8 +1,8 @@
-package otto:plugin@0.1.0;
+package savvagent:plugin@0.1.0;
 
 // `plugin-provider` world — plugins implementing an SPP provider in WASM.
 // Uses the SPP-mirror types in `spp.wit` (same package, sibling interface;
-// the import is therefore `use spp.{...}`, not `use otto:spp/types`
+// the import is therefore `use spp.{...}`, not `use savvagent:spp/types`
 // per the Task 1 single-package reconciliation).
 world plugin-provider {
     use types.{plugin-manifest, plugin-error, log-level};
@@ -90,7 +90,7 @@ interface keyring-capability {
         backend(string),
     }
 
-    // The keyring service is always `otto`; only `account` is a
+    // The keyring service is always `savvagent`; only `account` is a
     // parameter, and only accounts pre-declared in the plugin's manifest
     // (Task 3) are allowed.
     get: func(account: string) -> result<string, keyring-error>;
@@ -99,7 +99,7 @@ interface keyring-capability {
 interface progress-capability {
     // Sibling-interface import: SPP lives in the same package as a sibling
     // interface, so the syntax is `use spp.{stream-event}` rather than the
-    // cross-package `use otto:spp/types.{stream-event}` the plan sketched.
+    // cross-package `use savvagent:spp/types.{stream-event}` the plan sketched.
     use spp.{stream-event};
     emit-stream-event: func(event: stream-event);
 }

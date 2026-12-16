@@ -1,4 +1,4 @@
-//! Read/write `~/.otto/plugins.toml`. Atomic via tempfile + rename.
+//! Read/write `~/.savvagent/plugins.toml`. Atomic via tempfile + rename.
 //!
 //! Robustness rules:
 //! * missing file -> empty map (first run / no overrides).
@@ -14,10 +14,10 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use otto_plugin::PluginId;
+use savvagent_plugin::PluginId;
 use serde::{Deserialize, Serialize};
 
-/// On-disk shape of `~/.otto/plugins.toml`. Internal to the
+/// On-disk shape of `~/.savvagent/plugins.toml`. Internal to the
 /// persistence layer — the public surface is [`load`] and [`save`],
 /// which deal in `HashMap<PluginId, bool>`. Tightened from `pub` to
 /// `pub(crate)` so the file format isn't part of the crate's public
@@ -44,18 +44,18 @@ pub(crate) struct PluginEntry {
 /// shape changes — additive fields stay at this value.
 const SCHEMA_VERSION: u32 = 1;
 
-/// Compute the path to `~/.otto/plugins.toml`. Returns `None` if
+/// Compute the path to `~/.savvagent/plugins.toml`. Returns `None` if
 /// `$HOME` is unset or empty (matches the convention in
 /// `themes::catalog::config_path` and `sandbox::sandbox_toml_path`); the
 /// `load`/`save` callers treat that case as a silent no-op so unit
 /// tests that don't redirect `$HOME` can't accidentally clobber the
-/// developer's real `~/.otto/plugins.toml`.
+/// developer's real `~/.savvagent/plugins.toml`.
 pub fn config_path() -> Option<PathBuf> {
     let raw = std::env::var_os("HOME")?;
     if raw.is_empty() {
         return None;
     }
-    Some(PathBuf::from(raw).join(".otto").join("plugins.toml"))
+    Some(PathBuf::from(raw).join(".savvagent").join("plugins.toml"))
 }
 
 /// Load the persisted enabled-state map. See module docs for robustness rules.

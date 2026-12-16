@@ -1,5 +1,5 @@
 //! Subset validator: walks parsed HTML and emits tracing warnings for
-//! elements or attributes outside the otto-canvas supported set.
+//! elements or attributes outside the savvagent-canvas supported set.
 //!
 //! Not a render error — Blitz renders what it can; the validator's
 //! purpose is to surface "you used <iframe>; that's not in the
@@ -19,14 +19,14 @@ pub fn validate(source: &str) -> usize {
         let needle = format!("<{}", tag);
         if lower.contains(&needle) {
             warnings += 1;
-            tracing::warn!(tag, "otto-canvas: {}", msg,);
+            tracing::warn!(tag, "savvagent-canvas: {}", msg,);
         }
     }
 
     if source.contains("rel=\"stylesheet\"") || source.contains("rel='stylesheet'") {
         warnings += 1;
         tracing::warn!(
-            "otto-canvas: external stylesheets are not loaded; \
+            "savvagent-canvas: external stylesheets are not loaded; \
              use a <style> block instead"
         );
     }

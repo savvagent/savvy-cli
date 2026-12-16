@@ -1,7 +1,7 @@
 //! `internal:save` — save the active transcript.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, SlashSpec,
 };
 

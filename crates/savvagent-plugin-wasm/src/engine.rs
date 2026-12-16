@@ -98,7 +98,7 @@ fn start_epoch_bumper_once(engine: Engine) {
         // shared epoch.
         let engine_for_thread = engine;
         thread::Builder::new()
-            .name("otto-wasm-epoch".to_string())
+            .name("savvagent-wasm-epoch".to_string())
             .spawn(move || {
                 loop {
                     thread::sleep(EPOCH_TICK);

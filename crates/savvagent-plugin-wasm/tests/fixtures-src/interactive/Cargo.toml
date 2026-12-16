@@ -1,4 +1,4 @@
-# Fixture for the otto-plugin-wasm interactive-world adapter tests.
+# Fixture for the savvagent-plugin-wasm interactive-world adapter tests.
 #
 # This crate is **deliberately outside the workspace** (see the root
 # `Cargo.toml`'s `members` list). cargo-component requires its own profile
@@ -23,10 +23,10 @@ wit-bindgen = "0.41"
 wit-bindgen-rt = { version = "0.44", features = ["bitflags"] }
 
 [package.metadata.component]
-package = "otto:plugin"
+package = "savvagent:plugin"
 
 [package.metadata.component.target]
-path = "../../../../otto-plugin-wit/wit"
+path = "../../../../savvagent-plugin-wit/wit"
 world = "plugin-interactive"
 
 [profile.release]

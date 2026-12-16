@@ -1,7 +1,7 @@
 //! Integration tests for the public `discover()` API — round-trip a
 //! realistic plugin directory tree through the four-path walker.
 
-use otto_plugin_wasm::discovery::{SourceScope, discover};
+use savvagent_plugin_wasm::discovery::{SourceScope, discover};
 
 #[test]
 fn empty_paths_returns_empty() {
@@ -14,7 +14,7 @@ fn empty_paths_returns_empty() {
 fn user_scope_when_project_missing() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path();
-    let plugin_dir = home.join(".otto/plugins/acme.demo");
+    let plugin_dir = home.join(".savvagent/plugins/acme.demo");
     std::fs::create_dir_all(&plugin_dir).unwrap();
     std::fs::write(
         plugin_dir.join("plugin.toml"),
@@ -24,14 +24,14 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
     )
     .unwrap();
 
     let d = discover(None, Some(home));
     assert_eq!(d.plugins.len(), 1);
-    assert_eq!(d.plugins[0].source_scope, SourceScope::UserOtto);
+    assert_eq!(d.plugins[0].source_scope, SourceScope::UserSavvagent);
     assert_eq!(d.plugins[0].manifest.plugin.id, "acme.demo");
 }
 
@@ -49,7 +49,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
     )
     .unwrap();
@@ -64,7 +64,7 @@ fn multiple_distinct_ids_all_returned() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path();
     for id in ["acme.one", "acme.two", "acme.three"] {
-        let plugin_dir = home.join(".otto/plugins").join(id);
+        let plugin_dir = home.join(".savvagent/plugins").join(id);
         std::fs::create_dir_all(&plugin_dir).unwrap();
         std::fs::write(
             plugin_dir.join("plugin.toml"),
@@ -75,7 +75,7 @@ id = "{id}"
 name = "{id}"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#
             ),
         )
@@ -98,7 +98,7 @@ fn non_dir_entries_ignored() {
     // mistaken for a plugin candidate.
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path();
-    let plugins_root = home.join(".otto/plugins");
+    let plugins_root = home.join(".savvagent/plugins");
     std::fs::create_dir_all(&plugins_root).unwrap();
     std::fs::write(plugins_root.join("README.md"), b"not a plugin").unwrap();
 

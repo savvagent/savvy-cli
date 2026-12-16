@@ -1,6 +1,6 @@
 //! Per-provider model preference persistence.
 //!
-//! `~/.otto/models.toml` records the user's chosen model for each
+//! `~/.savvagent/models.toml` records the user's chosen model for each
 //! provider so the selection survives across sessions. Format:
 //!
 //! ```toml
@@ -22,11 +22,11 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 /// Schema version we read and write. Files declaring a higher version are
-/// rejected (warn + empty fallback) so a newer otto cannot corrupt
+/// rejected (warn + empty fallback) so a newer savvagent cannot corrupt
 /// an older one's state by writing a key it doesn't understand.
 pub const SCHEMA_VERSION: u32 = 1;
 
-/// In-memory view of `~/.otto/models.toml`. The wire shape is a
+/// In-memory view of `~/.savvagent/models.toml`. The wire shape is a
 /// nested table (`[providers]`) so future top-level keys
 /// (`schema_version`, telemetry opt-outs, …) don't collide with provider
 /// ids; the public API on this struct surfaces only the provider map.
@@ -57,7 +57,7 @@ impl ModelsPref {
         self.providers.get(provider_id).map(String::as_str)
     }
 
-    /// Load `~/.otto/models.toml`. Missing file → empty. Parse
+    /// Load `~/.savvagent/models.toml`. Missing file → empty. Parse
     /// failure or unsupported `schema_version` → warn + empty.
     pub fn load() -> Self {
         let Some(path) = models_toml_path() else {
@@ -72,7 +72,7 @@ impl ModelsPref {
 /// surface them to the user (typically a warn + `push_note`).
 pub async fn save_for_provider(provider_id: &str, model_id: &str) -> Result<()> {
     let path = models_toml_path()
-        .context("neither $HOME nor $USERPROFILE is set; cannot locate ~/.otto/models.toml")?;
+        .context("neither $HOME nor $USERPROFILE is set; cannot locate ~/.savvagent/models.toml")?;
     let mut pref = load_from_path(&path);
     pref.providers
         .insert(provider_id.to_string(), model_id.to_string());
@@ -144,13 +144,13 @@ async fn save_to_path(pref: &ModelsPref, path: &std::path::Path) -> Result<()> {
     }
 }
 
-/// `~/.otto/models.toml`, or `None` if neither `$HOME` nor
+/// `~/.savvagent/models.toml`, or `None` if neither `$HOME` nor
 /// `$USERPROFILE` is set.
 fn models_toml_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)?;
-    Some(home.join(".otto").join("models.toml"))
+    Some(home.join(".savvagent").join("models.toml"))
 }
 
 #[cfg(test)]

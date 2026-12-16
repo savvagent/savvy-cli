@@ -3,7 +3,7 @@
 
 use crate::styled::StyledLine;
 use crate::types::{ProviderId, ScreenArgs};
-use otto_protocol::ToolDef;
+use savvagent_protocol::ToolDef;
 
 /// Closed vocabulary of host operations a plugin can request. Returned from
 /// `Plugin::handle_slash`, `Plugin::on_event`, and `Screen::on_key`.
@@ -14,7 +14,7 @@ use otto_protocol::ToolDef;
 /// `Arc<dyn InProcessToolHandler>` whose target is not itself `Debug`.
 ///
 /// `Eq` is intentionally not derived: the same variant carries a
-/// `otto_protocol::ToolDef` whose `input_schema: serde_json::Value`
+/// `savvagent_protocol::ToolDef` whose `input_schema: serde_json::Value`
 /// transitively includes `f64` and therefore can't be `Eq`. `PartialEq`
 /// still works — the newtype supplies pointer-equality for the handler.
 #[derive(Clone, PartialEq)]
@@ -45,17 +45,17 @@ pub enum Effect {
     SetActiveLocale {
         /// Locale code from the shipped catalog (e.g. "en", "es", "pt", "hi").
         code: String,
-        /// Whether to persist the selection to ~/.otto/config.toml.
+        /// Whether to persist the selection to ~/.savvagent/config.toml.
         persist: bool,
     },
     /// Switch the active provider's model. The runtime resolves the active
     /// provider, rebuilds its in-process host with `id`, optionally persists
-    /// the choice to `~/.otto/models.toml`, and refreshes
+    /// the choice to `~/.savvagent/models.toml`, and refreshes
     /// `App::cached_models`. Emitted by the model-picker screen on Enter.
     SetActiveModel {
         /// Bare model id (e.g. `"gemini-2.5-flash"`, no `"models/"` prefix).
         id: String,
-        /// Whether to persist the selection to `~/.otto/models.toml`.
+        /// Whether to persist the selection to `~/.savvagent/models.toml`.
         persist: bool,
     },
     /// Switch the active LLM provider.
@@ -66,7 +66,7 @@ pub enum Effect {
         persist: bool,
     },
     /// Announce that this plugin has a connected `ProviderClient` ready for
-    /// use. The runtime fetches the client via a otto-internal seam (not
+    /// use. The runtime fetches the client via a savvagent-internal seam (not
     /// part of the WIT-portable surface).
     RegisterProvider {
         /// Stable identifier for the provider being registered.
@@ -117,7 +117,7 @@ pub enum Effect {
     /// Enable or disable a registered plugin by id. The runtime updates its
     /// enabled-set, rebuilds derived indexes, and (if the plugin is
     /// [`crate::manifest::PluginKind::Optional`]) persists the new state
-    /// to `~/.otto/plugins.toml`. Toggling a
+    /// to `~/.savvagent/plugins.toml`. Toggling a
     /// [`crate::manifest::PluginKind::Core`] plugin is a no-op at the
     /// runtime level (the manager screen also refuses to emit it).
     TogglePlugin {
@@ -126,7 +126,7 @@ pub enum Effect {
         /// Desired enabled state (`true` to enable, `false` to disable).
         enabled: bool,
     },
-    /// Re-read `~/.otto/routing.toml` and swap the host's stored
+    /// Re-read `~/.savvagent/routing.toml` and swap the host's stored
     /// rules. Sets `App::pending_routing_reload` so `main.rs::run_app`
     /// can drain it with host access (see `Effect::SetActiveModel` for
     /// the canonical pattern this mirrors).
@@ -166,7 +166,7 @@ pub enum Effect {
     /// Result of a trust prompt. Emitted by the trust modal screen and
     /// consumed by the runtime to update the in-memory trust map (and
     /// to persist `"always"` decisions to
-    /// `~/.otto/trusted-projects.json`). When applied, the runtime
+    /// `~/.savvagent/trusted-projects.json`). When applied, the runtime
     /// resumes the slash command that triggered the prompt (stored on
     /// `App::pending_slash_after_trust`).
     SetTrustLevel {
@@ -197,7 +197,7 @@ pub enum Effect {
         args: Vec<String>,
     },
     /// Announce that this plugin provides a `PreToolUseGate`. The
-    /// runtime fetches the gate object via a otto-internal seam
+    /// runtime fetches the gate object via a savvagent-internal seam
     /// (not part of the WIT-portable surface) and installs it on the
     /// host. Mirrors the [`Effect::RegisterProvider`] pattern.
     RegisterPreToolGate {
@@ -542,7 +542,7 @@ mod tests_in_process_tool {
     use super::*;
     use crate::InProcessToolHandler;
     use async_trait::async_trait;
-    use otto_protocol::ToolDef;
+    use savvagent_protocol::ToolDef;
     use serde_json::Value;
     use std::sync::Arc;
 

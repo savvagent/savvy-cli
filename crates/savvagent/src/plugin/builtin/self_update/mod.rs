@@ -2,7 +2,7 @@
 //! the installed binary.
 //!
 //! v0.11.0 PR 1 landed the plugin shell + [`InstallMethod`] detection.
-//! v0.11.0 PR 2 (this PR) wires the [`HostStarting`](otto_plugin::HookKind::HostStarting)
+//! v0.11.0 PR 2 (this PR) wires the [`HostStarting`](savvagent_plugin::HookKind::HostStarting)
 //! hook: on startup the plugin spawns a tokio task that queries the
 //! GitHub Releases API, compares against the running binary's version,
 //! and stores the result in shared plugin state. The state is read by
@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
     PluginKind, Region, SlashSpec, SlotSpec, StyledLine, ThemeColor,
 };
@@ -34,7 +34,7 @@ pub mod check;
 
 /// Install path: the [`Installer`] trait and its cargo-dist-backed
 /// production impl. Replaces every binary in the release archive (the
-/// main `otto` binary plus six helpers) by invoking the same
+/// main `savvagent` binary plus six helpers) by invoking the same
 /// installer script that ships with each GitHub Release.
 pub mod apply;
 
@@ -74,7 +74,7 @@ pub fn pending_restart_hint() -> Option<(semver::Version, semver::Version)> {
 /// Environment variable that disables the update check + `/update` apply
 /// path entirely. Any non-empty value short-circuits the plugin to
 /// [`UpdateState::Disabled`].
-const OPT_OUT_ENV_VAR: &str = "OTTO_NO_UPDATE_CHECK";
+const OPT_OUT_ENV_VAR: &str = "SAVVAGENT_NO_UPDATE_CHECK";
 
 /// CLI flag (parsed via `std::env::args`) with the same effect as the
 /// env var. Cheaper than pulling in clap for one boolean.
@@ -165,13 +165,13 @@ pub struct SelfUpdatePlugin {
     installer: Arc<dyn Installer>,
     /// Optional override for the on-disk cache file path. When `None`,
     /// the spawned check task resolves the path via [`cache::cache_path`]
-    /// (i.e. `$HOME/.otto/update-check.json`). Tests that exercise
+    /// (i.e. `$HOME/.savvagent/update-check.json`). Tests that exercise
     /// `on_event` MUST pass `Some(tempdir.join("update-check.json"))` —
     /// otherwise the production cache-write path inside `on_event` writes
     /// the stub fetcher's tag to the developer's real `$HOME` cache,
     /// poisoning subsequent launches of the installed binary.
     cache_path_override: Option<PathBuf>,
-    /// Re-check cadence. Loaded from `~/.otto/config.toml`'s
+    /// Re-check cadence. Loaded from `~/.savvagent/config.toml`'s
     /// `[update].periodic_interval_secs` (default 300s); tests override via
     /// [`SelfUpdatePlugin::with_periodic_interval`] so `tokio::time::pause()`
     /// + `advance()` can drive multiple ticks without burning real wall clock.
@@ -189,8 +189,8 @@ impl SelfUpdatePlugin {
     }
 
     /// Construct a [`SelfUpdatePlugin`] with custom fetcher AND installer.
-    /// Honors `~/.otto/config.toml`'s `[update]` section plus the
-    /// `OTTO_NO_UPDATE_CHECK` env var and `--no-update-check` CLI flag.
+    /// Honors `~/.savvagent/config.toml`'s `[update]` section plus the
+    /// `SAVVAGENT_NO_UPDATE_CHECK` env var and `--no-update-check` CLI flag.
     /// When config disables updates or either override is set, the plugin
     /// starts in [`UpdateState::Disabled`] and `on_event` is a no-op.
     pub fn with_fetcher_and_installer(
@@ -244,7 +244,7 @@ impl SelfUpdatePlugin {
 
     /// Test-only: construct the plugin against an explicit config file path
     /// so unit tests can exercise config-backed interval/disable behavior
-    /// without reading the developer's real `~/.otto/config.toml`.
+    /// without reading the developer's real `~/.savvagent/config.toml`.
     #[cfg(test)]
     pub fn with_config_path(
         fetcher: Arc<dyn ReleasesFetcher>,
@@ -256,7 +256,7 @@ impl SelfUpdatePlugin {
     }
 
     /// Test-only: override the periodic re-check cadence. Production loads the
-    /// default cadence from `~/.otto/config.toml`'s `[update]` section;
+    /// default cadence from `~/.savvagent/config.toml`'s `[update]` section;
     /// tests pass something tiny like
     /// `Duration::from_millis(50)` so they can drive multiple ticks
     /// under `tokio::time::pause()` + `advance()`.
@@ -1150,13 +1150,13 @@ mod tests {
     fn opt_out_cli_flag_disables() {
         assert!(opt_out_from(
             |_| None,
-            vec!["otto".to_string(), "--no-update-check".to_string()],
+            vec!["savvagent".to_string(), "--no-update-check".to_string()],
         ));
     }
 
     #[test]
     fn opt_out_returns_false_when_neither_set() {
-        assert!(!opt_out_from(|_| None, vec!["otto".to_string()]));
+        assert!(!opt_out_from(|_| None, vec!["savvagent".to_string()]));
     }
 
     // --- render_slot ---
@@ -1630,7 +1630,7 @@ mod tests {
         // The cache-path override is mandatory: `on_event` writes the
         // fetched tag to disk, and without the override the production
         // path would scribble `v99.99.99` into the developer's real
-        // `~/.otto/update-check.json`, poisoning the next 24h of
+        // `~/.savvagent/update-check.json`, poisoning the next 24h of
         // launches for the installed binary.
         let tmp = tempfile::tempdir().unwrap();
         let cache_path = tmp.path().join("update-check.json");

@@ -47,7 +47,7 @@ impl PluginId {
     }
 }
 
-pub use otto_protocol::ProviderId;
+pub use savvagent_protocol::ProviderId;
 
 /// Transparent newtype identifying a live terminal screen instance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -180,7 +180,7 @@ pub struct ThemeEntry {
 }
 
 /// Minimal palette in PR 1. PR 6 (`internal:themes` extraction) ports the
-/// full field set from `crates/otto/src/theme.rs` into this struct.
+/// full field set from `crates/savvagent/src/theme.rs` into this struct.
 /// Extensions are additive — `non_exhaustive` reserves the ability to grow
 /// the palette without breaking trait-surface clients.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -211,7 +211,7 @@ impl ThemePalette {
 
 /// Catalog entry for one model advertised by the active provider, surfaced
 /// in the `/model` picker. Constructed from
-/// [`otto_protocol::ListModelsResponse::models`] at host bring-up and
+/// [`savvagent_protocol::ListModelsResponse::models`] at host bring-up and
 /// on every `/model` change so the picker stays in sync with what the
 /// provider actually serves.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -305,7 +305,7 @@ pub enum ScreenArgs {
     /// install <url>` finished staging the plugin to a tempdir. Carries
     /// everything the modal needs to show the user (id, display name,
     /// version, source URL, SHA-256 hash) plus the absolute path to the
-    /// staging directory the modal moves into `~/.otto/plugins/`
+    /// staging directory the modal moves into `~/.savvagent/plugins/`
     /// on confirm or deletes on cancel.
     PluginsTrustModal {
         /// Plugin id from the staged `plugin.toml` (`<org>.<name>`).
@@ -412,7 +412,7 @@ mod tests {
 
     #[test]
     fn provider_id_new_rejects_uppercase() {
-        // ProviderId now lives in otto-protocol; its error type is
+        // ProviderId now lives in savvagent-protocol; its error type is
         // ProviderIdError, not PluginError.
         assert!(ProviderId::new("Anthropic").is_err());
     }

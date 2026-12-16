@@ -1,16 +1,16 @@
-//! Conversion helpers between `otto-plugin` types and ratatui types.
+//! Conversion helpers between `savvagent-plugin` types and ratatui types.
 //!
 //! These are free functions rather than trait impls to keep the plugin crate
 //! free of any ratatui dependency.
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use otto_plugin::{
-    KeyCodePortable, KeyEventPortable, KeyMods, Region, StyledLine, StyledSpan, TextMods,
-    ThemeColor,
-};
 use ratatui::{
     style::{Color, Modifier, Style},
     text::{Line, Span},
+};
+use savvagent_plugin::{
+    KeyCodePortable, KeyEventPortable, KeyMods, Region, StyledLine, StyledSpan, TextMods,
+    ThemeColor,
 };
 
 /// Convert crossterm [`KeyModifiers`] into the WIT-portable [`KeyMods`].
@@ -53,7 +53,7 @@ pub fn key_event_to_portable(e: KeyEvent) -> KeyEventPortable {
     }
 }
 
-/// Convert a `otto_plugin::Region` into a `ratatui::layout::Rect`.
+/// Convert a `savvagent_plugin::Region` into a `ratatui::layout::Rect`.
 #[allow(dead_code)] // used by screen-stack dispatch in PR 3
 pub fn region_to_rect(r: Region) -> ratatui::layout::Rect {
     ratatui::layout::Rect {
@@ -64,7 +64,7 @@ pub fn region_to_rect(r: Region) -> ratatui::layout::Rect {
     }
 }
 
-/// Convert a `ratatui::layout::Rect` into a `otto_plugin::Region`.
+/// Convert a `ratatui::layout::Rect` into a `savvagent_plugin::Region`.
 pub fn rect_to_region(r: ratatui::layout::Rect) -> Region {
     Region {
         x: r.x,
@@ -114,7 +114,7 @@ pub fn theme_color_to_ratatui(c: ThemeColor, palette: &crate::palette::Palette) 
         ThemeColor::Border => palette.border,
 
         // `ThemeColor` is `#[non_exhaustive]`. Future variants added by
-        // `otto-plugin` that this runtime has not been taught about
+        // `savvagent-plugin` that this runtime has not been taught about
         // fall back to the theme's default fg so the text remains legible.
         _ => palette.fg,
     }
@@ -178,7 +178,7 @@ pub fn styled_line_to_ratatui(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::TextMods;
+    use savvagent_plugin::TextMods;
 
     #[test]
     fn region_rect_roundtrip() {
@@ -274,7 +274,10 @@ mod tests {
         use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
         let evt = KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL);
         let p = super::key_event_to_portable(evt);
-        assert!(matches!(p.code, otto_plugin::KeyCodePortable::Char('s')));
+        assert!(matches!(
+            p.code,
+            savvagent_plugin::KeyCodePortable::Char('s')
+        ));
         assert!(p.modifiers.ctrl);
         assert!(!p.modifiers.alt);
     }
@@ -284,6 +287,6 @@ mod tests {
         use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
         let evt = KeyEvent::new(KeyCode::Null, KeyModifiers::NONE);
         let p = super::key_event_to_portable(evt);
-        assert!(matches!(p.code, otto_plugin::KeyCodePortable::Unknown));
+        assert!(matches!(p.code, savvagent_plugin::KeyCodePortable::Unknown));
     }
 }

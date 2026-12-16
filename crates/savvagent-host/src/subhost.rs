@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use otto_protocol::ToolDef;
+use savvagent_protocol::ToolDef;
 use tokio_util::sync::CancellationToken;
 
 use crate::Host;
@@ -30,10 +30,10 @@ tokio::task_local! {
 
 const DEFAULT_MAX_DEPTH: u8 = 3;
 
-/// Read `OTTO_AGENT_MAX_DEPTH` (default 3). Parse failures fall
+/// Read `SAVVAGENT_AGENT_MAX_DEPTH` (default 3). Parse failures fall
 /// back to the default with no warning.
 pub fn max_depth_from_env() -> u8 {
-    std::env::var("OTTO_AGENT_MAX_DEPTH")
+    std::env::var("SAVVAGENT_AGENT_MAX_DEPTH")
         .ok()
         .and_then(|s| s.parse::<u8>().ok())
         .unwrap_or(DEFAULT_MAX_DEPTH)
@@ -43,7 +43,7 @@ pub fn max_depth_from_env() -> u8 {
 /// `AgentSpec` and a parent `ToolCallContext`.
 ///
 /// Fields are `pub(crate)` because the subagent loop and helpers live
-/// inside `otto-host`; external constructors go through
+/// inside `savvagent-host`; external constructors go through
 /// [`SubHost::new`].
 pub struct SubHost {
     pub(crate) parent: Arc<Host>,
@@ -121,7 +121,7 @@ impl SubHost {
     /// - `events: None` on `provider.complete` — Task 23 wires
     ///   private subagent streaming.
     pub async fn run_subagent(&self, prompt: String) -> Result<String, SubHostError> {
-        use otto_protocol::{CompleteRequest, ContentBlock, Message, Role, StopReason};
+        use savvagent_protocol::{CompleteRequest, ContentBlock, Message, Role, StopReason};
 
         let mut messages: Vec<Message> = vec![Message {
             role: Role::User,
@@ -236,8 +236,8 @@ impl SubHost {
     /// hook surface, and keeping it out of the scope makes the
     /// task-local's lifetime exactly the surface where it is observed
     /// (the gate's payload builder and any in-process tool handler).
-    async fn dispatch_tool(&self, call: &PendingToolCall) -> otto_protocol::ContentBlock {
-        use otto_protocol::ContentBlock;
+    async fn dispatch_tool(&self, call: &PendingToolCall) -> savvagent_protocol::ContentBlock {
+        use savvagent_protocol::ContentBlock;
 
         // 1. Per-subagent allowlist check. A model that hallucinates a
         //    tool name from training data trips here.
@@ -259,8 +259,8 @@ impl SubHost {
     /// invoked inside a [`SUBAGENT_NAME`] scope, so any code on its
     /// call path (the parent's `PreToolUseGate`, in-process tool
     /// handlers) can read the subagent name via the task-local.
-    async fn dispatch_inner(&self, call: &PendingToolCall) -> otto_protocol::ContentBlock {
-        use otto_protocol::ContentBlock;
+    async fn dispatch_inner(&self, call: &PendingToolCall) -> savvagent_protocol::ContentBlock {
+        use savvagent_protocol::ContentBlock;
 
         // 2. PreToolUseGate — shared with the parent's gate.
         if let Some(blocked) = self
@@ -322,8 +322,8 @@ struct PendingToolCall {
 }
 
 /// Internal: pull every `ToolUse` block out of an assistant response.
-fn extract_tool_calls(content: &[otto_protocol::ContentBlock]) -> Vec<PendingToolCall> {
-    use otto_protocol::ContentBlock;
+fn extract_tool_calls(content: &[savvagent_protocol::ContentBlock]) -> Vec<PendingToolCall> {
+    use savvagent_protocol::ContentBlock;
     content
         .iter()
         .filter_map(|b| match b {
@@ -341,8 +341,8 @@ fn extract_tool_calls(content: &[otto_protocol::ContentBlock]) -> Vec<PendingToo
 /// separators. Errors with [`SubHostError::EmptyOutput`] if no text
 /// blocks were present — the subagent contract requires a non-empty
 /// final answer.
-fn finalize_text(content: &[otto_protocol::ContentBlock]) -> Result<String, SubHostError> {
-    use otto_protocol::ContentBlock;
+fn finalize_text(content: &[savvagent_protocol::ContentBlock]) -> Result<String, SubHostError> {
+    use savvagent_protocol::ContentBlock;
     let mut out = String::new();
     for block in content {
         if let ContentBlock::Text { text } = block {
@@ -361,8 +361,8 @@ fn finalize_text(content: &[otto_protocol::ContentBlock]) -> Result<String, SubH
 
 /// Internal: convert a [`ToolCallOutcome`] into a `tool_result`
 /// content block tagged with `tool_use_id`.
-fn outcome_to_tool_result(id: &str, outcome: ToolCallOutcome) -> otto_protocol::ContentBlock {
-    use otto_protocol::ContentBlock;
+fn outcome_to_tool_result(id: &str, outcome: ToolCallOutcome) -> savvagent_protocol::ContentBlock {
+    use savvagent_protocol::ContentBlock;
     ContentBlock::ToolResult {
         tool_use_id: id.to_string(),
         content: vec![ContentBlock::Text {
@@ -378,7 +378,7 @@ pub enum SubHostError {
     /// The subagent's `CancellationToken` was tripped.
     #[error("subagent cancelled")]
     Cancelled,
-    /// `OTTO_AGENT_MAX_DEPTH` would be exceeded by this dispatch.
+    /// `SAVVAGENT_AGENT_MAX_DEPTH` would be exceeded by this dispatch.
     #[error("subagent depth limit exceeded")]
     DepthExceeded,
     /// The subagent reached `end_turn` without producing assistant text.
@@ -412,7 +412,7 @@ mod tests {
 
     #[test]
     fn finalize_text_concatenates_text_blocks() {
-        use otto_protocol::ContentBlock;
+        use savvagent_protocol::ContentBlock;
         let blocks = vec![
             ContentBlock::Text {
                 text: "hello".into(),
@@ -433,7 +433,7 @@ mod tests {
 
     #[test]
     fn extract_tool_calls_filters_text() {
-        use otto_protocol::ContentBlock;
+        use savvagent_protocol::ContentBlock;
         let blocks = vec![
             ContentBlock::Text {
                 text: "thinking".into(),

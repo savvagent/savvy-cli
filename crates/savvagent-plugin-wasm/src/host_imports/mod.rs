@@ -11,7 +11,7 @@
 //! - [`http`] — `http-capability.fetch`: buffered HTTPS request with
 //!   manifest-driven allow-list. Provider world only (Task 6).
 //! - [`keyring`] — `keyring-capability.get`: OS keyring read against the
-//!   fixed `"otto"` service. Provider world only (Task 6).
+//!   fixed `"savvagent"` service. Provider world only (Task 6).
 //! - [`progress`] — `progress-capability.emit-stream-event`: forwards a
 //!   WIT `stream-event` to the active host channel. Provider world only
 //!   (Task 6).

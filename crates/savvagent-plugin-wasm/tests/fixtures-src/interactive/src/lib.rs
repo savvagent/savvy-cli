@@ -1,5 +1,5 @@
 //! `fixture-interactive` — minimum-viable wasm component for the
-//! `otto-plugin-wasm` interactive-world adapter tests.
+//! `savvagent-plugin-wasm` interactive-world adapter tests.
 //!
 //! Exports a `plugin-interactive` world that:
 //! - declares a single `"test"` screen in the manifest;
@@ -23,10 +23,10 @@ mod bindings;
 use std::cell::Cell;
 
 use bindings::Guest;
-use bindings::exports::otto::plugin::screens::{
+use bindings::exports::savvagent::plugin::screens::{
     Guest as ScreensGuest, GuestScreenInstance, ScreenArgs, ScreenInstance,
 };
-use bindings::otto::plugin::types as t;
+use bindings::savvagent::plugin::types as t;
 
 /// The top-level world export. Plugin manifest entry point. The
 /// per-screen `create_screen` constructor lives on the `screens`

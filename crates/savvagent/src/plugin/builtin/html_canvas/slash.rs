@@ -1,12 +1,12 @@
 //! Logic for the /save-canvas slash command.
 //!
-//! The slash dispatcher in `crates/otto/src/plugin/effects.rs` calls
+//! The slash dispatcher in `crates/savvagent/src/plugin/effects.rs` calls
 //! [`dispatch`] directly (bypassing the Plugin trait) because the
 //! command needs access to App-owned canvas state.
 
 use std::path::{Path, PathBuf};
 
-use otto_plugin::{ContentBlockId, Effect, UrlTarget};
+use savvagent_plugin::{ContentBlockId, Effect, UrlTarget};
 
 use crate::plugin::builtin::html_canvas::auto_export::write_canvas;
 
@@ -78,7 +78,7 @@ pub fn dispatch(
 
     let path = args
         .path
-        .unwrap_or_else(|| cwd.join(format!("otto-canvas-{}.html", id.0)));
+        .unwrap_or_else(|| cwd.join(format!("savvagent-canvas-{}.html", id.0)));
     write_canvas(&path, &source).map_err(|e| format!("write failed: {e}"))?;
 
     let mut effects = Vec::new();

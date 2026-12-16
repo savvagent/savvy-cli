@@ -1,4 +1,4 @@
-//! Bundled `otto-grok` binary. Delegates to [`provider_grok::run`]
+//! Bundled `savvagent-grok` binary. Delegates to [`provider_grok::run`]
 //! so the release archive ships the standalone provider HTTP server alongside
 //! the TUI under one installer.
 

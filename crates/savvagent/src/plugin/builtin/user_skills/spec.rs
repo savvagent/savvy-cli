@@ -39,11 +39,11 @@ pub struct SkillSpec {
 }
 
 /// Frontmatter `allowed-tools`. Advisory in E1; enforced in E4 via
-/// `otto_host::ScopedToolRegistry`, the same mechanism backing subagent
+/// `savvagent_host::ScopedToolRegistry`, the same mechanism backing subagent
 /// `tools:` scoping.
 ///
 /// There is deliberately no `Empty` variant. A list that filters down to
-/// nothing — every entry naming a tool otto does not register — means the
+/// nothing — every entry naming a tool savvagent does not register — means the
 /// author wrote tool names for a different agent, not that they intended
 /// to deny everything. That case collapses to `Inherit` and warns.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,18 +58,18 @@ pub enum ToolScope {
 /// first; `Ord` is derived from that order so callers can sort by it.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SkillScope {
-    ProjectOtto,
+    ProjectSavvagent,
     ProjectClaude,
     /// `<project>/.github/skills/` — Copilot CLI's location. Not a Claude
-    /// Code tier, but repos that predate otto keep their skills here, so
-    /// otto reads it rather than making them move. Project-scoped, so it
+    /// Code tier, but repos that predate savvagent keep their skills here, so
+    /// savvagent reads it rather than making them move. Project-scoped, so it
     /// ranks above every user tier; below `.claude/` because that is the
-    /// format otto's own docs tell authors to write.
+    /// format savvagent's own docs tell authors to write.
     ///
     /// There is no user-scope equivalent: Copilot CLI defines
     /// `.github/skills/` only inside a repository.
     ProjectGithub,
-    UserOtto,
+    UserSavvagent,
     UserClaude,
     /// Contributed by a Claude Code plugin (E2). Ranks below every
     /// filesystem tier so a user can shadow a plugin skill by slug.
@@ -83,10 +83,10 @@ impl SkillScope {
     /// Short badge for the `/skills` picker and warning text.
     pub fn label(&self) -> String {
         match self {
-            Self::ProjectOtto => "project/.otto".into(),
+            Self::ProjectSavvagent => "project/.savvagent".into(),
             Self::ProjectClaude => "project/.claude".into(),
             Self::ProjectGithub => "project/.github".into(),
-            Self::UserOtto => "user/.otto".into(),
+            Self::UserSavvagent => "user/.savvagent".into(),
             Self::UserClaude => "user/.claude".into(),
             Self::Plugin(id) => format!("plugin:{id}"),
         }

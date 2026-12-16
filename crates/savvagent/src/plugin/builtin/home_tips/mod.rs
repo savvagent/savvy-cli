@@ -5,7 +5,7 @@
 //! splash-warming hint can be replaced once a provider is online.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
     PluginKind, Region, SlotSpec, StyledLine,
 };
@@ -78,8 +78,8 @@ mod tests {
     use super::*;
     // `ThemeColor` is only referenced by the colour pins below, so it is imported
     // here rather than at module scope where it would read as unused.
-    use otto_plugin::ProviderId;
-    use otto_plugin::ThemeColor;
+    use savvagent_plugin::ProviderId;
+    use savvagent_plugin::ThemeColor;
 
     #[test]
     fn renders_connecting_before_first_connect() {

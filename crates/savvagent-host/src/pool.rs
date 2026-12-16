@@ -9,8 +9,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use otto_mcp::ProviderClient;
-use otto_protocol::ProviderId;
+use savvagent_mcp::ProviderClient;
+use savvagent_protocol::ProviderId;
 use thiserror::Error;
 
 use crate::capabilities::ProviderCapabilities;
@@ -141,7 +141,7 @@ mod tests {
     use super::*;
     use crate::capabilities::{CostTier, ModelCapabilities};
     use async_trait::async_trait;
-    use otto_protocol::{
+    use savvagent_protocol::{
         CompleteRequest, CompleteResponse, ListModelsResponse, ProviderError, StreamEvent,
     };
     use tokio::sync::mpsc;

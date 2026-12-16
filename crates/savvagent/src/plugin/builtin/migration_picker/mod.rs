@@ -1,7 +1,7 @@
 //! `internal:migration-picker` — first-launch picker for startup_providers.
 //!
 //! On `HostStarting`:
-//!   - Loads `~/.otto/config.toml`.
+//!   - Loads `~/.savvagent/config.toml`.
 //!   - Calls `crate::migration::decide_migration`.
 //!   - `AlreadyDone` → no-op.
 //!   - `Direct { startup_providers }` → write config.toml silently and mark
@@ -17,7 +17,7 @@
 //! would verify the slash handlers write the correct config.toml on disk.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
     PluginKind, ProviderId, Screen, ScreenArgs, ScreenLayout, ScreenSpec, SlashSpec, StyledLine,
 };
@@ -259,7 +259,7 @@ impl Plugin for MigrationPickerPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::HostEvent;
+    use savvagent_plugin::HostEvent;
 
     #[tokio::test]
     async fn already_done_emits_no_effects() {
@@ -276,11 +276,11 @@ mod tests {
         assert!(matches!(effs[0], Effect::PushNote { .. }));
     }
 
-    // HOME_LOCK is std::sync::Mutex (shared across the otto crate)
+    // HOME_LOCK is std::sync::Mutex (shared across the savvagent crate)
     // and must span the await. Holding it here serialises with every
     // other HOME-mutating test in this crate; without it the
     // routing/models-pref tests (which redirect $HOME to a tempdir)
-    // raced these tests' writes to `~/.otto/config.toml`.
+    // raced these tests' writes to `~/.savvagent/config.toml`.
     #[allow(clippy::await_holding_lock)]
     #[tokio::test(flavor = "current_thread")]
     async fn confirm_with_args_uses_provided_ids() {
@@ -343,7 +343,7 @@ mod tests {
         let mut p = MigrationPickerPlugin::new();
         let effs = p
             .on_event(HostEvent::ProviderRegistered {
-                id: otto_plugin::ProviderId::new("anthropic").unwrap(),
+                id: savvagent_plugin::ProviderId::new("anthropic").unwrap(),
                 display_name: "Anthropic".into(),
             })
             .await

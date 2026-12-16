@@ -10,15 +10,15 @@
 //!
 //! The portable-event indirection is a plugin-ABI boundary, not a
 //! convenience: `KeyEventPortable` and `MouseEventPortable` are owned by
-//! the `otto-plugin` crate (`types.rs` / `content.rs`), and plugins
+//! the `savvagent-plugin` crate (`types.rs` / `content.rs`), and plugins
 //! receive them by contract — `KeyScope::OnFocusedCanvas` routing takes a
 //! `&KeyEventPortable`, and raw dispatch reaches renderers as
 //! `InputEvent::Key` / `InputEvent::Mouse`. So the crossterm → portable
-//! translation stays required no matter how many front-ends otto has;
+//! translation stays required no matter how many front-ends savvagent has;
 //! collapsing this module back into inline crossterm handling in `main.rs`
 //! would push crossterm types up against that ABI.
 
-use otto_plugin::{
+use savvagent_plugin::{
     ContentBlockId, InputEvent, KeyCodePortable, KeyEventPortable, MouseEventPortable,
 };
 
@@ -85,12 +85,12 @@ pub(crate) fn cycle_index(current: Option<u32>, len: usize, delta: i32) -> Optio
 pub(crate) async fn apply_canvas_effects(
     app: &mut App,
     _host_slot: &HostSlot,
-    effects: Vec<otto_plugin::Effect>,
+    effects: Vec<savvagent_plugin::Effect>,
 ) {
     for effect in effects {
         match effect {
-            otto_plugin::Effect::OpenUrl { url, target } => match target {
-                otto_plugin::UrlTarget::SystemBrowser => {
+            savvagent_plugin::Effect::OpenUrl { url, target } => match target {
+                savvagent_plugin::UrlTarget::SystemBrowser => {
                     match tokio::process::Command::new(&app.url_opener)
                         .arg(&url)
                         .spawn()
@@ -104,7 +104,7 @@ pub(crate) async fn apply_canvas_effects(
                         }
                     }
                 }
-                otto_plugin::UrlTarget::ContinueConversation => {
+                savvagent_plugin::UrlTarget::ContinueConversation => {
                     app.input_textarea = make_input_textarea(std::iter::once(url.clone()));
                     app.input_mode = InputMode::Editing;
                     app.push_note(format!(
@@ -112,7 +112,7 @@ pub(crate) async fn apply_canvas_effects(
                     ));
                 }
             },
-            otto_plugin::Effect::Stack(inner) => {
+            savvagent_plugin::Effect::Stack(inner) => {
                 Box::pin(apply_canvas_effects(app, _host_slot, inner)).await;
             }
             other => {
@@ -264,7 +264,10 @@ pub async fn handle_focused_canvas_key(
     // is owned afterwards so no borrow of `app` is held across
     // `apply_canvas_effects` (mirrors the mouse handler).
     let dispatch_result = if let Some(renderer) = app.canvas_registry.get_mut(id) {
-        match renderer.dispatch(otto_plugin::InputEvent::Key(key)).await {
+        match renderer
+            .dispatch(savvagent_plugin::InputEvent::Key(key))
+            .await
+        {
             Ok(outcome) => Some(Ok((outcome.effects, outcome.dirty))),
             Err(err) => Some(Err(err)),
         }
@@ -289,7 +292,7 @@ pub async fn handle_focused_canvas_key(
 mod tests {
     use super::*;
     use crate::app::{App, Entry, InputMode};
-    use otto_plugin::{
+    use savvagent_plugin::{
         ContentRenderer, Effect, Frame, InputOutcome, MouseEventKind, MouseEventPortable,
         PixelFormat, PixelSize, PluginError, UrlTarget,
     };
@@ -308,7 +311,7 @@ mod tests {
     fn key(code: KeyCodePortable) -> KeyEventPortable {
         KeyEventPortable {
             code,
-            modifiers: otto_plugin::KeyMods::default(),
+            modifiers: savvagent_plugin::KeyMods::default(),
         }
     }
 
@@ -321,7 +324,7 @@ mod tests {
             button: None,
             x_pixel: 5,
             y_pixel: 5,
-            modifiers: otto_plugin::KeyMods::default(),
+            modifiers: savvagent_plugin::KeyMods::default(),
         }
     }
 
@@ -335,7 +338,7 @@ mod tests {
     /// renderer recorded.
     struct DispatchStub {
         id: ContentBlockId,
-        last_event: Arc<Mutex<Option<otto_plugin::InputEvent>>>,
+        last_event: Arc<Mutex<Option<savvagent_plugin::InputEvent>>>,
         dispatch_result: Mutex<Option<Result<InputOutcome, PluginError>>>,
     }
 
@@ -354,7 +357,7 @@ mod tests {
         }
         async fn dispatch(
             &mut self,
-            event: otto_plugin::InputEvent,
+            event: savvagent_plugin::InputEvent,
         ) -> Result<InputOutcome, PluginError> {
             *self.last_event.lock().unwrap() = Some(event);
             self.dispatch_result
@@ -483,7 +486,7 @@ mod tests {
 
     /// A path that cannot exist, so `spawn` is guaranteed to fail and the
     /// warn-only branch runs without touching the real system.
-    const MISSING_OPENER: &str = "/nonexistent/otto-test-url-opener";
+    const MISSING_OPENER: &str = "/nonexistent/savvagent-test-url-opener";
 
     #[cfg(unix)]
     #[tokio::test]
@@ -608,7 +611,7 @@ mod tests {
         // The renderer's `dispatch` recorded the InputEvent it received.
         let recorded = last_event.lock().unwrap().clone();
         match recorded {
-            Some(otto_plugin::InputEvent::Key(recorded_key)) => {
+            Some(savvagent_plugin::InputEvent::Key(recorded_key)) => {
                 assert_eq!(recorded_key.code, KeyCodePortable::Char('a'));
                 assert!(!recorded_key.modifiers.ctrl);
                 assert!(!recorded_key.modifiers.shift);

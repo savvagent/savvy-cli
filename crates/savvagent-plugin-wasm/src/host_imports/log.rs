@@ -13,7 +13,7 @@
 //! between the static / interactive / provider worlds.
 
 use crate::convert::log_level_to_tracing;
-use crate::static_world::otto::plugin::types as wit;
+use crate::static_world::savvagent::plugin::types as wit;
 
 /// Emit a `tracing` event at the given WIT log level. `plugin_id` is the
 /// declared id from `plugin.toml`; it tags every event so subscribers can

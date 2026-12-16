@@ -12,7 +12,7 @@
 //! - `provider_clients` carries the `(provider-id, Arc<WasmProviderClient>)`
 //!   pairs the TUI needs to splice into the legacy `PROVIDERS` slice via
 //!   [`crate::register::install_external_providers`]-side helpers (the
-//!   otto crate owns that surface; this module just yields the data).
+//!   savvagent crate owns that surface; this module just yields the data).
 //! - `warnings` collects best-effort, human-readable diagnostics (one per
 //!   skipped plugin: untrusted, hash-mismatch, disabled, or instantiation
 //!   failure). Discovery's own warnings are appended verbatim so the caller
@@ -30,7 +30,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use otto_plugin::Plugin;
+use savvagent_plugin::Plugin;
 
 use crate::adapter::provider::WasmProviderClient;
 use crate::adapter::{InteractiveAdapter, StaticAdapter};
@@ -70,10 +70,10 @@ pub struct RegisterResult {
 /// four well-known paths.
 ///
 /// Arguments mirror [`crate::discovery::discover`]:
-/// - `project_root`: where to look for `<project>/.otto/plugins/`
+/// - `project_root`: where to look for `<project>/.savvagent/plugins/`
 ///   and `<project>/.claude/plugins/`. `None` skips the project tier
 ///   (useful for headless smoke tests).
-/// - `home_dir`: where to look for `~/.otto/plugins/` and
+/// - `home_dir`: where to look for `~/.savvagent/plugins/` and
 ///   `~/.claude/plugins/`, and also where `plugin-trust.toml` lives.
 /// - `theme`: shared theme handle the static + interactive adapters wire
 ///   into their `current-theme()` host import.
@@ -223,7 +223,7 @@ mod tests {
     #[tokio::test]
     async fn register_external_untrusted_skipped_with_warning() {
         let tmp = tempfile::tempdir().expect("tempdir");
-        let plugin_dir = tmp.path().join(".otto/plugins/acme.demo");
+        let plugin_dir = tmp.path().join(".savvagent/plugins/acme.demo");
         std::fs::create_dir_all(&plugin_dir).unwrap();
         std::fs::write(
             plugin_dir.join("plugin.toml"),
@@ -233,7 +233,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
         )
         .unwrap();
@@ -256,7 +256,7 @@ otto = "^0.18"
     #[tokio::test]
     async fn register_external_hash_mismatch_revokes_trust() {
         let tmp = tempfile::tempdir().expect("tempdir");
-        let plugin_dir = tmp.path().join(".otto/plugins/acme.demo");
+        let plugin_dir = tmp.path().join(".savvagent/plugins/acme.demo");
         std::fs::create_dir_all(&plugin_dir).unwrap();
         std::fs::write(
             plugin_dir.join("plugin.toml"),
@@ -266,7 +266,7 @@ id = "acme.demo"
 name = "Demo"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#,
         )
         .unwrap();

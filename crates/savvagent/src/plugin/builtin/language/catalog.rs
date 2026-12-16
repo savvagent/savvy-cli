@@ -1,7 +1,7 @@
 //! Language catalog (static data + lookups).
 //!
-//! Mirrors `crates/otto/src/plugin/builtin/themes/catalog.rs`.
-//! Persistence lives in `~/.otto/config.toml`'s `[language]` section.
+//! Mirrors `crates/savvagent/src/plugin/builtin/themes/catalog.rs`.
+//! Persistence lives in `~/.savvagent/config.toml`'s `[language]` section.
 
 use crate::config_file::{ConfigFile, LanguageSection, deserialize_language_code};
 use serde::Deserialize;
@@ -74,7 +74,7 @@ fn normalize_env_locale(raw: &str) -> Option<String> {
     Some(head.to_ascii_lowercase())
 }
 
-/// Load the saved language code from `~/.otto/config.toml`.
+/// Load the saved language code from `~/.savvagent/config.toml`.
 ///
 /// Returns `None` if the file is missing, fails to parse, or its
 /// `[language]` section is missing or invalid. Logs a one-line
@@ -124,7 +124,7 @@ struct PersistedLanguageSection {
     code: String,
 }
 
-/// Persist `code` to `~/.otto/config.toml`'s `[language]` section.
+/// Persist `code` to `~/.savvagent/config.toml`'s `[language]` section.
 pub fn save(code: &str) -> std::io::Result<()> {
     ConfigFile::save_language_section(
         &ConfigFile::default_path(),

@@ -27,7 +27,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::post,
 };
-use otto_protocol::{CompleteRequest, ContentBlock, Message, Role};
+use savvagent_protocol::{CompleteRequest, ContentBlock, Message, Role};
 use serde_json::{Value, json};
 
 /// Build an SPP `Vec<Message>` that contains an assistant `ToolUse` block
@@ -76,7 +76,7 @@ pub fn history_with_foreign_id(sender_provider: &str) -> Vec<Message> {
 /// model, with one synthetic tool (`list_dir`) declared so the receiver's
 /// translator has a tool surface to attach.
 pub fn build_request(model: &str, history: Vec<Message>) -> CompleteRequest {
-    use otto_protocol::ToolDef;
+    use savvagent_protocol::ToolDef;
     CompleteRequest {
         model: model.into(),
         messages: history,

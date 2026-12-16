@@ -9,10 +9,10 @@
 
 use std::sync::Arc;
 
-use otto_plugin::{Effect, HostEvent, Plugin, ProviderId};
-use otto_plugin_wasm::adapter::StaticAdapter;
-use otto_plugin_wasm::host_imports::theme;
-use otto_plugin_wasm::manifest::PluginManifest;
+use savvagent_plugin::{Effect, HostEvent, Plugin, ProviderId};
+use savvagent_plugin_wasm::adapter::StaticAdapter;
+use savvagent_plugin_wasm::host_imports::theme;
+use savvagent_plugin_wasm::manifest::PluginManifest;
 
 const PLUGIN_TOML: &str = r#"
 [plugin]
@@ -20,7 +20,7 @@ id = "fixture.static"
 name = "fixture-static"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#;
 
 /// Stage the fixture's `plugin.toml` and `plugin.wasm` under a temp dir.

@@ -1,6 +1,6 @@
 //! Per-project prompt history for the main input field.
 //!
-//! Submitted prompts are appended to `~/.otto/prompt_history/<hash>.jsonl`
+//! Submitted prompts are appended to `~/.savvagent/prompt_history/<hash>.jsonl`
 //! where `<hash>` is a 16-hex FNV-1a-64 digest of the canonicalized project
 //! root. Up at an empty prompt recalls the most recent entry; further Up/Down
 //! navigate the list while the recalled text is still in the textarea.
@@ -38,7 +38,7 @@ struct BrowseState {
 pub struct PromptHistory {
     /// Chronological, oldest → newest.
     entries: Vec<String>,
-    /// `~/.otto/prompt_history/<hash>.jsonl`. `None` when `$HOME` is
+    /// `~/.savvagent/prompt_history/<hash>.jsonl`. `None` when `$HOME` is
     /// unavailable; appends still work in memory but won't persist.
     path: Option<PathBuf>,
     browse: Option<BrowseState>,
@@ -179,7 +179,7 @@ impl PromptHistory {
     }
 }
 
-/// `~/.otto/prompt_history/<hash>.jsonl`, where `<hash>` is the
+/// `~/.savvagent/prompt_history/<hash>.jsonl`, where `<hash>` is the
 /// FNV-1a-64 digest of the canonical project root path. Returns `None`
 /// when neither `$HOME` nor `$USERPROFILE` is set.
 ///
@@ -196,7 +196,7 @@ fn file_path_for(project_root: &Path) -> Option<PathBuf> {
     let key = canonical.to_string_lossy();
     let hash = fnv1a_64(key.as_bytes());
     Some(
-        home.join(".otto")
+        home.join(".savvagent")
             .join("prompt_history")
             .join(format!("{hash:016x}.jsonl")),
     )

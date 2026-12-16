@@ -12,7 +12,7 @@ pub mod task_tool;
 use std::path::PathBuf;
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
     PluginKind, SlashSpec, StyledLine,
 };

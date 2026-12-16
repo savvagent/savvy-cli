@@ -1,10 +1,10 @@
 //! Free-function conversions between WIT-generated bindings and
-//! `otto_plugin` data types.
+//! `savvagent_plugin` data types.
 //!
 //! Why free functions instead of `From`/`Into`: the WIT-bindgen types live
-//! in `otto-plugin-wasm` (this crate, where the
+//! in `savvagent-plugin-wasm` (this crate, where the
 //! `wasmtime::component::bindgen!` macro expands) and the Rust trait-surface
-//! types live in the upstream `otto-plugin` crate. Both sides are
+//! types live in the upstream `savvagent-plugin` crate. Both sides are
 //! "foreign" from each other's perspective per Rust's orphan rules, so
 //! `impl From<wit::X> for sp::Y` would not compile.
 //!
@@ -25,11 +25,11 @@
 //! breaking WIT (WIT remains a fixed-shape subset).
 
 use crate::error::WasmPluginError;
-use crate::static_world::otto::plugin::types as wit;
+use crate::static_world::savvagent::plugin::types as wit;
 
-use otto_plugin as sp;
-use otto_plugin::manifest as spm;
-use otto_plugin::styled as sps;
+use savvagent_plugin as sp;
+use savvagent_plugin::manifest as spm;
+use savvagent_plugin::styled as sps;
 
 // ---------------------------------------------------------------------
 // ThemeColor
@@ -377,7 +377,7 @@ pub fn region_to_wit(r: sp::Region) -> wit::Region {
 /// fully represent. Plugin-supplied keybindings are an out-of-band feature
 /// to land in a later release.
 pub fn contributions_from_wit(c: wit::Contributions) -> spm::Contributions {
-    // `Contributions` is `#[non_exhaustive]` in `otto-plugin` and that
+    // `Contributions` is `#[non_exhaustive]` in `savvagent-plugin` and that
     // crate lives outside this one — Rust forbids struct-expression
     // construction (even with `..Default::default()`) across the crate
     // boundary, so we start from `Default::default()` and assign fields.

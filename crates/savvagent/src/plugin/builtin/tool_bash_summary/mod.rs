@@ -1,7 +1,7 @@
 //! `internal:tool-bash-summary` — renders summaries for `tool-bash`'s `run`.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Manifest, Plugin, PluginId, PluginKind, StyledSpan, ThemeColor, ToolSummarySpec,
 };
 use tool_bash::{RunInput, RunOutput};

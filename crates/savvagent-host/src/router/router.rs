@@ -9,7 +9,7 @@
 //!
 //! - Layer 1 — `@provider[:model]` override (Override reason)
 //! - Layer 2 — required-modality redirect (Modality reason)
-//! - Layer 3 — user rules from `~/.otto/routing.toml` (Rule reason)
+//! - Layer 3 — user rules from `~/.savvagent/routing.toml` (Rule reason)
 //! - Layer 4 — heuristic classifier, opt-in via `heuristics = true` in
 //!   routing.toml (Heuristic reason)
 //! - Layer 5 — fall through to the active provider + its default model
@@ -18,7 +18,7 @@
 //! `RoutingReason` is `#[non_exhaustive]` so adding new heuristic kinds
 //! later is additive, not breaking.
 
-use otto_protocol::ProviderId;
+use savvagent_protocol::ProviderId;
 
 use crate::router::modality;
 
@@ -97,7 +97,7 @@ impl Router {
     /// 1. **Override** — `@`-prefix from the user input.
     /// 2. **Modality** — same-provider redirect when the active model
     ///    lacks a required modality.
-    /// 3. **Rules** — first matching rule from `~/.otto/routing.toml`.
+    /// 3. **Rules** — first matching rule from `~/.savvagent/routing.toml`.
     /// 4. **Heuristic** — opt-in classifier gated on `rules.heuristics`.
     /// 5. **Default** — active provider + active model.
     pub fn pick(

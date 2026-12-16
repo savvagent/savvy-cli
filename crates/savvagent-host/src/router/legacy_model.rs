@@ -1,10 +1,10 @@
-//! Resolve a `OTTO_MODEL`-shaped value against the set of connected
+//! Resolve a `SAVVAGENT_MODEL`-shaped value against the set of connected
 //! providers. Accepts both legacy bare-model form ("claude-opus-4-7")
 //! and the new "provider/model" form ("anthropic/claude-opus-4-7").
 //! Pure function; no I/O. The caller is responsible for surfacing the
 //! returned warnings as styled notes.
 
-use otto_protocol::ProviderId;
+use savvagent_protocol::ProviderId;
 
 use crate::capabilities::ProviderCapabilities;
 
@@ -60,7 +60,7 @@ pub struct ProviderView<'a> {
     pub capabilities: &'a ProviderCapabilities,
 }
 
-/// Resolve a `OTTO_MODEL` value against the connected provider set.
+/// Resolve a `SAVVAGENT_MODEL` value against the connected provider set.
 ///
 /// Accepts both the legacy bare-model form (`"claude-opus-4-7"`) and
 /// the qualified `"provider/model"` form (`"anthropic/claude-opus-4-7"`).
@@ -69,9 +69,9 @@ pub struct ProviderView<'a> {
 /// # Examples
 ///
 /// ```
-/// use otto_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
-/// use otto_host::router::{resolve_legacy_model, LegacyModelResolution, ProviderView};
-/// use otto_protocol::ProviderId;
+/// use savvagent_host::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
+/// use savvagent_host::router::{resolve_legacy_model, LegacyModelResolution, ProviderView};
+/// use savvagent_protocol::ProviderId;
 ///
 /// let id = ProviderId::new("anthropic").unwrap();
 /// let caps = ProviderCapabilities::new(
@@ -102,7 +102,7 @@ pub fn resolve_legacy_model(raw: &str, providers: &[ProviderView<'_>]) -> Legacy
             Err(_) => {
                 return LegacyModelResolution::Unknown {
                     note: format!(
-                        "OTTO_MODEL='{raw}' has invalid provider id '{provider_part}'; \
+                        "SAVVAGENT_MODEL='{raw}' has invalid provider id '{provider_part}'; \
                          falling back to default"
                     ),
                 };
@@ -112,7 +112,7 @@ pub fn resolve_legacy_model(raw: &str, providers: &[ProviderView<'_>]) -> Legacy
             return LegacyModelResolution::UnknownProvider {
                 provider: pid.clone(),
                 note: format!(
-                    "OTTO_MODEL='{raw}' names provider '{}' which is not connected; \
+                    "SAVVAGENT_MODEL='{raw}' names provider '{}' which is not connected; \
                      falling back to default",
                     pid.as_str()
                 ),
@@ -121,7 +121,7 @@ pub fn resolve_legacy_model(raw: &str, providers: &[ProviderView<'_>]) -> Legacy
         if view.capabilities.model(model_part).is_none() {
             return LegacyModelResolution::Unknown {
                 note: format!(
-                    "OTTO_MODEL='{raw}' names model '{model_part}' \
+                    "SAVVAGENT_MODEL='{raw}' names model '{model_part}' \
                      which provider '{}' does not expose; \
                      falling back to {}'s default model",
                     pid.as_str(),
@@ -143,14 +143,14 @@ pub fn resolve_legacy_model(raw: &str, providers: &[ProviderView<'_>]) -> Legacy
     match hits.len() {
         0 => LegacyModelResolution::Unknown {
             note: format!(
-                "OTTO_MODEL='{raw}' did not match any connected provider's model; \
+                "SAVVAGENT_MODEL='{raw}' did not match any connected provider's model; \
                  falling back to default"
             ),
         },
         1 => {
             let (provider, model) = hits.remove(0);
             let note = format!(
-                "OTTO_MODEL='{raw}' resolved to '{}/{model}'",
+                "SAVVAGENT_MODEL='{raw}' resolved to '{}/{model}'",
                 provider.as_str()
             );
             LegacyModelResolution::ResolvedFromBare {
@@ -168,7 +168,7 @@ pub fn resolve_legacy_model(raw: &str, providers: &[ProviderView<'_>]) -> Legacy
             LegacyModelResolution::Ambiguous {
                 candidates: hits,
                 note: format!(
-                    "OTTO_MODEL='{raw}' is ambiguous: matches providers [{candidates_str}]. \
+                    "SAVVAGENT_MODEL='{raw}' is ambiguous: matches providers [{candidates_str}]. \
                      Falling back to default; switch to 'provider/model' form to disambiguate."
                 ),
             }

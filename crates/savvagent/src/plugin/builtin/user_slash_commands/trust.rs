@@ -1,4 +1,4 @@
-//! Loads and saves `~/.otto/trusted-projects.json` — the persistent
+//! Loads and saves `~/.savvagent/trusted-projects.json` — the persistent
 //! store of "always trust this project's commands" decisions.
 
 use std::collections::BTreeMap;
@@ -25,7 +25,7 @@ struct FileSchema {
 /// File path the trust store lives at. `home` is the user's home dir
 /// (caller supplies it so the function is testable).
 pub fn trust_file_path(home: &Path) -> PathBuf {
-    home.join(".otto").join("trusted-projects.json")
+    home.join(".savvagent").join("trusted-projects.json")
 }
 
 /// Load the persisted trust set. Missing file → empty map, no warning.
@@ -106,7 +106,7 @@ mod tests {
     #[test]
     fn malformed_file_returns_empty_with_warning() {
         let tmp = TempDir::new().unwrap();
-        std::fs::create_dir_all(tmp.path().join(".otto")).unwrap();
+        std::fs::create_dir_all(tmp.path().join(".savvagent")).unwrap();
         std::fs::write(trust_file_path(tmp.path()), "{ not json").unwrap();
         let (m, warn) = load(tmp.path());
         assert!(m.is_empty());

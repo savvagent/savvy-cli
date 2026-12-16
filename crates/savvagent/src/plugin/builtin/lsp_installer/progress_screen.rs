@@ -4,7 +4,7 @@
 //! See `docs/superpowers/specs/2026-05-21-lsp-installer-progress-design.md`.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyCodePortable, KeyEventPortable, PluginError, Region, Screen, StyledLine,
 };
 use std::sync::Arc;
@@ -60,8 +60,8 @@ impl LspProgressScreen {
             }
         };
 
-        let lsp_bin_root = home.join(".otto").join("lsp-bin");
-        let lsp_toml = home.join(".otto").join("lsp.toml");
+        let lsp_bin_root = home.join(".savvagent").join("lsp-bin");
+        let lsp_toml = home.join(".savvagent").join("lsp.toml");
 
         // Resolve queued ids → static catalog refs. (Already-failed
         // entries from initial_state_for_ids stay as they are.)
@@ -150,7 +150,7 @@ impl LspProgressScreen {
             )));
             if installed > 0 {
                 out.push(StyledLine::plain(
-                    "Press Enter to close. Restart otto to pick up the new servers.",
+                    "Press Enter to close. Restart savvagent to pick up the new servers.",
                 ));
             } else {
                 out.push(StyledLine::plain("Press Enter to close."));
@@ -327,7 +327,7 @@ fn close_and_summary(state: &ProgressState) -> Vec<Effect> {
         .filter(|e| matches!(e.status, EntryStatus::Installed { .. }))
         .count();
     let trailing = if installed_count > 0 {
-        "[lsp-installer] done \u{2014} restart otto to pick up the new servers"
+        "[lsp-installer] done \u{2014} restart savvagent to pick up the new servers"
     } else {
         "[lsp-installer] done"
     };
@@ -545,7 +545,7 @@ mod tests {
         let out = rendered(&s);
         assert!(out.contains("All done"));
         assert!(out.contains("Press Enter"));
-        assert!(out.contains("Restart otto"));
+        assert!(out.contains("Restart savvagent"));
     }
 
     #[test]
@@ -566,7 +566,7 @@ mod tests {
         assert!(out.contains("disk full"));
     }
 
-    use otto_plugin::KeyMods;
+    use savvagent_plugin::KeyMods;
 
     fn key(code: KeyCodePortable) -> KeyEventPortable {
         KeyEventPortable {
@@ -754,7 +754,7 @@ mod tests {
         let out = rendered(&s);
         assert!(out.contains("Press Enter to close."));
         assert!(
-            !out.contains("Restart otto"),
+            !out.contains("Restart savvagent"),
             "no restart suggestion when zero installs succeeded, got:\n{out}"
         );
     }
@@ -776,7 +776,7 @@ mod tests {
         let effs = s.on_key(key(KeyCodePortable::Enter)).await.unwrap();
         let body = format!("{effs:?}");
         assert!(
-            !body.contains("restart otto"),
+            !body.contains("restart savvagent"),
             "no restart suggestion when zero installs succeeded, got {body}"
         );
     }

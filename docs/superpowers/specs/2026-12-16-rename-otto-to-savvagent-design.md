@@ -39,8 +39,8 @@ A mechanical sweep in one PR, the reverse of #52:
 
 ## Public-interface changes
 
-**Breaking, comprehensively:** binaries, crate names, `~/.otto/`, `OTTO.md`, keyring service, every
-env var, WIT package, plugin manifest key, `SourceScope` variants, release asset names
+**Breaking, comprehensively:** binaries, crate names, `~/.otto/`, `OTTO.md`, project `.otto/` directories, keyring service,
+every env var (including `OTTO_PROJECT_DIR`, which hooks receive), WIT package, plugin manifest key, `SourceScope` variants, release asset names
 (`otto-installer.sh` → `savvagent-installer.sh`, `otto-<target>.tar.gz` → `savvagent-<target>.tar.gz`).
 No compatibility shim or migration. Takes a MINOR bump at release.
 
@@ -48,7 +48,12 @@ No compatibility shim or migration. Takes a MINOR bump at release.
 
 - "Consider only this repo, nothing else" means no migration for existing installs, no GitHub
   repository rename, and no changes to other repos. Existing installs move `~/.otto` by hand and
-  re-run `/connect`. An old binary's `/update` looks for `otto-*` assets and will not find them in
+  re-run `/connect`. Settings left under the old names stop applying silently, including deny rules
+  in `~/.otto/permissions.toml` and `OTTO.md` front-matter, project `.otto/` hooks, and
+  `OTTO_TOOL_*_ROOT` confinement, so the CHANGELOG gives exact steps to run before the first
+  launch. A version from before 0.24.0 may have left `~/.savvagent/` and `savvagent` keyring entries,
+  which the new binary picks up again; the steps cover both. A startup warning for leftover `otto`
+  state is a follow-up, not part of this change. An old binary's `/update` looks for `otto-*` assets and will not find them in
   the next release, so those installs reinstall with the new installer.
 - Historical records keep the old name: dated `CHANGELOG.md` sections and the existing files under
   `docs/superpowers/{specs,plans}`. They describe what shipped, under the name it shipped as.

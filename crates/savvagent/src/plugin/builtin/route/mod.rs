@@ -1,4 +1,4 @@
-//! `internal:route` — manage user routing rules from `~/.otto/routing.toml`.
+//! `internal:route` — manage user routing rules from `~/.savvagent/routing.toml`.
 //!
 //! Two subcommands:
 //! - `/route reload` → `Effect::ReloadRoutingRules`
@@ -6,7 +6,7 @@
 //! - `/route` (bare) → same as `show` (parity with `/sandbox` no-args = status).
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, SlashSpec,
     StyledLine,
 };

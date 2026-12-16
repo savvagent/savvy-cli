@@ -1,7 +1,9 @@
 //! Internal Markdown rendering plugin using ratskin (termimad).
 
 use async_trait::async_trait;
-use otto_plugin::{Contributions, Manifest, Plugin, PluginId, PluginKind, SystemPromptSegment};
+use savvagent_plugin::{
+    Contributions, Manifest, Plugin, PluginId, PluginKind, SystemPromptSegment,
+};
 
 /// `internal:markdown` plugin. Constructed by `register_builtins`.
 #[derive(Debug, Default)]

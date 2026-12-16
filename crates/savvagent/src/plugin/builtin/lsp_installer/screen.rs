@@ -1,7 +1,7 @@
 //! `LspPickerScreen` — `Screen` impl bridging picker outcomes to `Effect`s.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Effect, KeyEventPortable, PluginError, Region, Screen, StyledLine, StyledSpan, TextMods,
     ThemeColor,
 };
@@ -103,7 +103,7 @@ impl Screen for LspPickerScreen {
                     Effect::CloseScreen,
                     Effect::OpenScreen {
                         id: "lsp_installer.progress".into(),
-                        args: otto_plugin::ScreenArgs::LspInstallProgress { entry_ids },
+                        args: savvagent_plugin::ScreenArgs::LspInstallProgress { entry_ids },
                     },
                 ])])
             }
@@ -120,7 +120,7 @@ impl Screen for LspPickerScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::{KeyCodePortable, KeyMods};
+    use savvagent_plugin::{KeyCodePortable, KeyMods};
 
     fn key(code: KeyCodePortable) -> KeyEventPortable {
         KeyEventPortable {
@@ -155,7 +155,7 @@ mod tests {
                     Effect::OpenScreen { id, args } => {
                         assert_eq!(id, "lsp_installer.progress");
                         match args {
-                            otto_plugin::ScreenArgs::LspInstallProgress { entry_ids } => {
+                            savvagent_plugin::ScreenArgs::LspInstallProgress { entry_ids } => {
                                 assert_eq!(entry_ids.len(), 1, "exactly one id");
                             }
                             other => panic!("expected LspInstallProgress args, got {other:?}"),

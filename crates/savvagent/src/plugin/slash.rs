@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use otto_plugin::{Effect, PluginError, PluginId};
+use savvagent_plugin::{Effect, PluginError, PluginId};
 use tokio::sync::RwLock;
 
 use crate::plugin::manifests::Indexes;
@@ -90,7 +90,7 @@ impl SlashRouter {
 mod tests {
     use super::*;
     use async_trait::async_trait;
-    use otto_plugin::{Contributions, Manifest, Plugin, PluginKind, SlashSpec, StyledLine};
+    use savvagent_plugin::{Contributions, Manifest, Plugin, PluginKind, SlashSpec, StyledLine};
 
     struct Echo(String);
 

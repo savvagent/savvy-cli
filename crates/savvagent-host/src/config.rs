@@ -4,9 +4,9 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use otto_mcp::ProviderClient;
-use otto_protocol::ProviderId;
 use rmcp::transport::auth::AuthClient;
+use savvagent_mcp::ProviderClient;
+use savvagent_protocol::ProviderId;
 
 use crate::capabilities::{ModelAlias, ProviderCapabilities};
 use crate::permissions::PermissionPolicy;
@@ -16,7 +16,7 @@ use crate::sandbox::SandboxConfig;
 #[derive(Debug, Clone)]
 pub enum ProviderEndpoint {
     /// An SPP provider running as an MCP Streamable HTTP server (e.g.
-    /// `provider-anthropic`'s `otto-anthropic` binary listening on a
+    /// `provider-anthropic`'s `savvagent-anthropic` binary listening on a
     /// loopback port).
     StreamableHttp {
         /// Full URL ending in the MCP path, e.g. `http://127.0.0.1:8787/mcp`.
@@ -192,7 +192,7 @@ pub enum StartupConnectPolicy {
     /// Skip auto-connect entirely; pool starts empty.
     None,
     /// Auto-connect only the provider(s) recorded in
-    /// `~/.otto/state.toml`'s `last_used` field. Resolution happens
+    /// `~/.savvagent/state.toml`'s `last_used` field. Resolution happens
     /// in the embedder (TUI) before the policy is built — by the time
     /// the host sees `LastUsed`, the inner vec is already populated.
     LastUsed(Vec<ProviderId>),
@@ -219,12 +219,12 @@ pub struct HostConfig {
     pub model: String,
     /// Hard cap on response tokens for each `complete` call.
     pub max_tokens: u32,
-    /// Project root, used to locate `OTTO.md` and as default cwd context.
+    /// Project root, used to locate `SAVVAGENT.md` and as default cwd context.
     pub project_root: PathBuf,
     /// Optional embedder-supplied system-prompt layer. Composed (in
     /// order) after the built-in default prompt and before the
-    /// `OTTO.md` body via [`crate::project::layered_prompt`].
-    /// When `None`, only the default and `OTTO.md` layers
+    /// `SAVVAGENT.md` body via [`crate::project::layered_prompt`].
+    /// When `None`, only the default and `SAVVAGENT.md` layers
     /// contribute. The default layer can itself be suppressed via
     /// [`Self::with_default_prompt_disabled`].
     pub system_prompt: Option<String>,
@@ -236,7 +236,7 @@ pub struct HostConfig {
     pub policy: Option<PermissionPolicy>,
     /// OS-level sandbox configuration for tool spawns (Layer 3).
     ///
-    /// When `None`, the host loads `~/.otto/sandbox.toml` via
+    /// When `None`, the host loads `~/.savvagent/sandbox.toml` via
     /// [`SandboxConfig::load`]. Sandboxing is enabled by default on Linux and
     /// macOS as of v0.7; set the mode to [`SandboxMode::Off`] to disable, or
     /// run `/sandbox off` in the TUI.
@@ -245,16 +245,16 @@ pub struct HostConfig {
     pub sandbox: Option<SandboxConfig>,
 
     /// When true (the default), `Host::start` builds and prepends a
-    /// default system prompt that introduces Otto's identity,
+    /// default system prompt that introduces Savvagent's identity,
     /// environment, and tool affordances. Disabling this suppresses
     /// **only the built-in default layer** — the [`Self::system_prompt`]
-    /// override and the parsed `OTTO.md` body still compose. See
+    /// override and the parsed `SAVVAGENT.md` body still compose. See
     /// [`Self::with_default_prompt_disabled`].
     pub default_prompt_enabled: bool,
 
     /// Embedder-supplied app version, surfaced in the default prompt's
     /// Environment section. When `None`, the prompt falls back to the
-    /// `otto-host` crate version with an explicit "host crate"
+    /// `savvagent-host` crate version with an explicit "host crate"
     /// label. Stored as an owned `String` so embedders that compute
     /// the version at runtime (config file, plugin host wrapper) can
     /// pass it without lifetime acrobatics. See [`Self::with_app_version`].
@@ -282,7 +282,7 @@ pub struct HostConfig {
 
     /// Filesystem path to the user's `routing.toml`. `None` means
     /// "don't load any rules; treat as `RoutingRules::empty()`." The
-    /// TUI sets this to `~/.otto/routing.toml`; tests and the
+    /// TUI sets this to `~/.savvagent/routing.toml`; tests and the
     /// headless example pass `None`.
     pub routing_rules_path: Option<PathBuf>,
 
@@ -368,7 +368,7 @@ impl HostConfig {
     }
 
     /// Override the sandbox configuration. When unset, the host loads
-    /// `~/.otto/sandbox.toml` at startup. Sandboxing is enabled by
+    /// `~/.savvagent/sandbox.toml` at startup. Sandboxing is enabled by
     /// default on Linux and macOS as of v0.7.
     pub fn with_sandbox(mut self, sandbox: SandboxConfig) -> Self {
         self.sandbox = Some(sandbox);
@@ -376,10 +376,10 @@ impl HostConfig {
     }
 
     /// Disable the built-in default-prompt layer. Does NOT disable
-    /// the [`Self::system_prompt`] override or `OTTO.md` body —
+    /// the [`Self::system_prompt`] override or `SAVVAGENT.md` body —
     /// those still compose if present. To suppress every layer:
     /// call this AND leave `system_prompt` unset AND point
-    /// `project_root` at a directory with no `OTTO.md`.
+    /// `project_root` at a directory with no `SAVVAGENT.md`.
     pub fn with_default_prompt_disabled(mut self) -> Self {
         self.default_prompt_enabled = false;
         self
@@ -426,8 +426,8 @@ mod registration_tests {
     use super::*;
     use crate::capabilities::{CostTier, ModelCapabilities, ProviderCapabilities};
     use async_trait::async_trait;
-    use otto_mcp::ProviderClient;
-    use otto_protocol::{
+    use savvagent_mcp::ProviderClient;
+    use savvagent_protocol::{
         CompleteRequest, CompleteResponse, ListModelsResponse, ProviderError, ProviderId,
         StreamEvent,
     };

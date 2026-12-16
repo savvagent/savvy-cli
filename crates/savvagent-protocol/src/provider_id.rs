@@ -16,7 +16,7 @@ pub struct ProviderIdError(String);
 /// # Examples
 ///
 /// ```
-/// use otto_protocol::ProviderId;
+/// use savvagent_protocol::ProviderId;
 ///
 /// let id = ProviderId::new("anthropic").unwrap();
 /// assert_eq!(id.as_str(), "anthropic");

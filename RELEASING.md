@@ -1,4 +1,4 @@
-# Releasing otto
+# Releasing savvagent
 
 This repository normally automates releases with
 [release-plz](https://release-plz.dev/) (see `release-plz.toml` and
@@ -76,5 +76,5 @@ then dropping this manual process.
    ```
 
    Confirm all expected platform archives and installers are attached.
-   otto does not ship `.deb`/`.rpm` packages — Linux installs go through the
+   savvagent does not ship `.deb`/`.rpm` packages — Linux installs go through the
    shell installer or the platform tarball.

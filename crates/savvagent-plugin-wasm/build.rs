@@ -20,14 +20,14 @@ fn main() {
             .expect("Cargo sets CARGO_MANIFEST_DIR for build scripts"),
     );
     let vendored_dir = manifest_dir.join("wit");
-    let canonical_dir = manifest_dir.join("../otto-plugin-wit/wit");
+    let canonical_dir = manifest_dir.join("../savvagent-plugin-wit/wit");
 
     let vendored_exists = vendored_dir
         .try_exists()
         .expect("checking vendored WIT directory should succeed");
     if !vendored_exists {
         panic!(
-            "vendored WIT directory `{}` is missing.\nrestore `crates/otto-plugin-wasm/wit/` before building.",
+            "vendored WIT directory `{}` is missing.\nrestore `crates/savvagent-plugin-wasm/wit/` before building.",
             vendored_dir.display()
         );
     }
@@ -36,7 +36,7 @@ fn main() {
         .try_exists()
         .expect("checking canonical WIT directory should succeed");
     if canonical_exists {
-        println!("cargo::rerun-if-changed=../otto-plugin-wit/wit");
+        println!("cargo::rerun-if-changed=../savvagent-plugin-wit/wit");
     }
     let vendored_files = collect_wit_files(&vendored_dir)
         .map_err(|error| {
@@ -48,7 +48,7 @@ fn main() {
         .unwrap_or_else(|error| panic!("{error}"));
     if vendored_files.is_empty() {
         panic!(
-            "vendored WIT directory `{}` does not contain any `.wit` files.\nrestore `crates/otto-plugin-wasm/wit/` before building.",
+            "vendored WIT directory `{}` does not contain any `.wit` files.\nrestore `crates/savvagent-plugin-wasm/wit/` before building.",
             vendored_dir.display()
         );
     }
@@ -79,7 +79,7 @@ fn verify_wit_sync(vendored_dir: &Path, canonical_dir: &Path) -> Result<(), Stri
 
     if vendored_files != canonical_files {
         return Err(format!(
-            "vendored WIT files in `{}` are out of sync with canonical `{}`.\nvendored: {:?}\ncanonical: {:?}\nresync `crates/otto-plugin-wasm/wit/` from `crates/otto-plugin-wit/wit/`.",
+            "vendored WIT files in `{}` are out of sync with canonical `{}`.\nvendored: {:?}\ncanonical: {:?}\nresync `crates/savvagent-plugin-wasm/wit/` from `crates/savvagent-plugin-wit/wit/`.",
             vendored_dir.display(),
             canonical_dir.display(),
             vendored_files,
@@ -105,7 +105,7 @@ fn verify_wit_sync(vendored_dir: &Path, canonical_dir: &Path) -> Result<(), Stri
 
         if vendored_bytes != canonical_bytes {
             return Err(format!(
-                "vendored WIT file `{}` differs from canonical `{}`.\nresync `crates/otto-plugin-wasm/wit/` from `crates/otto-plugin-wit/wit/`.",
+                "vendored WIT file `{}` differs from canonical `{}`.\nresync `crates/savvagent-plugin-wasm/wit/` from `crates/savvagent-plugin-wit/wit/`.",
                 vendored_path.display(),
                 canonical_path.display(),
             ));
@@ -122,7 +122,7 @@ fn validate_expected_vendored_tree(vendored_dir: &Path, vendored_files: &BTreeSe
         .collect();
     if vendored_files != &expected_files {
         panic!(
-            "vendored WIT directory `{}` does not match the expected file set.\nexpected: {:?}\nactual: {:?}\nresync `crates/otto-plugin-wasm/wit/` from `crates/otto-plugin-wit/wit/` and update `EXPECTED_VENDORED_WIT` if the canonical contract changed.",
+            "vendored WIT directory `{}` does not match the expected file set.\nexpected: {:?}\nactual: {:?}\nresync `crates/savvagent-plugin-wasm/wit/` from `crates/savvagent-plugin-wit/wit/` and update `EXPECTED_VENDORED_WIT` if the canonical contract changed.",
             vendored_dir.display(),
             expected_files,
             vendored_files,
@@ -143,7 +143,7 @@ fn validate_expected_vendored_tree(vendored_dir: &Path, vendored_files: &BTreeSe
 
         if actual_digest != expected_digest {
             panic!(
-                "vendored WIT file `{}` has digest {:016x}, expected {:016x}.\nresync `crates/otto-plugin-wasm/wit/` from `crates/otto-plugin-wit/wit/` and update `EXPECTED_VENDORED_WIT` if the canonical contract changed.",
+                "vendored WIT file `{}` has digest {:016x}, expected {:016x}.\nresync `crates/savvagent-plugin-wasm/wit/` from `crates/savvagent-plugin-wit/wit/` and update `EXPECTED_VENDORED_WIT` if the canonical contract changed.",
                 path.display(),
                 actual_digest,
                 expected_digest,

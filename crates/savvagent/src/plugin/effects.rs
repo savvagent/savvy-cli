@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use otto_plugin::{Effect, HostEvent, PluginId, PluginKind, ScreenArgs, UrlTarget};
+use savvagent_plugin::{Effect, HostEvent, PluginId, PluginKind, ScreenArgs, UrlTarget};
 
 use crate::app::{App, PendingModelChange, PendingRoutingAction};
 use crate::plugin::builtin::command_palette::screen::{PaletteCommand, PaletteScreen};
@@ -98,7 +98,7 @@ async fn apply_one(app: &mut App, eff: Effect, depth: u8) -> Result<(), String> 
                 Err(e) => {
                     tracing::warn!(error = %e, provider_id = %id.as_str(),
                         "RegisterProvider with invalid provider id; skipping");
-                    app.push_styled_note(otto_plugin::StyledLine::plain(
+                    app.push_styled_note(savvagent_plugin::StyledLine::plain(
                         rust_i18n::t!("notes.provider-invalid-id", id = id.as_str()).to_string(),
                     ));
                     return Ok(());
@@ -112,7 +112,7 @@ async fn apply_one(app: &mut App, eff: Effect, depth: u8) -> Result<(), String> 
                          the user-facing /connect flow cannot complete until \
                          app startup finishes installing the runtime."
                     );
-                    app.push_styled_note(otto_plugin::StyledLine::plain(
+                    app.push_styled_note(savvagent_plugin::StyledLine::plain(
                         rust_i18n::t!("notes.provider-runtime-not-ready").to_string(),
                     ));
                     return Ok(());
@@ -165,14 +165,14 @@ async fn apply_one(app: &mut App, eff: Effect, depth: u8) -> Result<(), String> 
                     "Effect::RegisterProvider: take_provider_client returned None — \
                      possible dual-instance bug or plugin lifecycle issue."
                 );
-                app.push_styled_note(otto_plugin::StyledLine::plain(
+                app.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!("notes.provider-no-client", id = id.as_str()).to_string(),
                 ));
             }
         }
         Effect::SaveTranscript { path } => match app.save_transcript_to(path.clone()) {
             Ok(()) => {
-                app.push_styled_note(otto_plugin::StyledLine::plain(
+                app.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!("notes.transcript-saved", path = path.clone()).to_string(),
                 ));
                 // Notify subscribers (e.g. `internal:resume`) that a
@@ -194,7 +194,7 @@ async fn apply_one(app: &mut App, eff: Effect, depth: u8) -> Result<(), String> 
             }
             Err(e) => {
                 tracing::error!(error = %e, path = %path, "save_transcript failed");
-                app.push_styled_note(otto_plugin::StyledLine::plain(
+                app.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!(
                         "notes.transcript-save-failed",
                         path = path.clone(),
@@ -231,7 +231,7 @@ async fn apply_one(app: &mut App, eff: Effect, depth: u8) -> Result<(), String> 
                     let has_stored = matches!(crate::creds::load(spec.id), Ok(Some(_)));
                     app.enter_api_key_for(spec, has_stored);
                 }
-                None => app.push_styled_note(otto_plugin::StyledLine::plain(
+                None => app.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!(
                         "notes.prompt-api-key-unknown-provider",
                         id = provider_id.as_str()
@@ -290,7 +290,7 @@ async fn apply_one(app: &mut App, eff: Effect, depth: u8) -> Result<(), String> 
                     // I-2: if there was a pending command to drop, tell the user.
                     if let Some((name, _)) = app.pending_slash_after_trust.take() {
                         extra_effects.push(Effect::PushNote {
-                            line: otto_plugin::StyledLine::plain(format!(
+                            line: savvagent_plugin::StyledLine::plain(format!(
                                 "[error] dropped pending /{name}: unrecognized trust decision \
                                  '{other}'"
                             )),
@@ -310,7 +310,7 @@ async fn apply_one(app: &mut App, eff: Effect, depth: u8) -> Result<(), String> 
                                     tracing::warn!("trust file save: {e}");
                                     // I-1: user-visible note; in-memory write is already done.
                                     extra_effects.push(Effect::PushNote {
-                                        line: otto_plugin::StyledLine::plain(format!(
+                                        line: savvagent_plugin::StyledLine::plain(format!(
                                             "[warn] Trusted for this session only — could not \
                                              write to disk: {e}"
                                         )),
@@ -336,7 +336,7 @@ async fn apply_one(app: &mut App, eff: Effect, depth: u8) -> Result<(), String> 
                             );
                             // I-3: user-visible note about the dropped command.
                             extra_effects.push(Effect::PushNote {
-                                line: otto_plugin::StyledLine::plain(format!(
+                                line: savvagent_plugin::StyledLine::plain(format!(
                                     "[error] dropped pending /{name}: trust resume hit dispatch \
                                      depth limit"
                                 )),
@@ -451,7 +451,7 @@ async fn apply_one(app: &mut App, eff: Effect, depth: u8) -> Result<(), String> 
 
 /// Apply [`Effect::TogglePlugin`]: refuse Core toggles, update the registry's
 /// enabled-set, rebuild derived indexes, and persist Optional state to
-/// `~/.otto/plugins.toml`. Errors here are returned to the caller so
+/// `~/.savvagent/plugins.toml`. Errors here are returned to the caller so
 /// the event-loop can surface them; persistence failures surface as a
 /// styled note rather than an error so the in-memory toggle still takes
 /// effect.
@@ -460,7 +460,7 @@ async fn apply_toggle_plugin(app: &mut App, id: PluginId, enabled: bool) -> Resu
         Some(h) => h,
         None => {
             tracing::error!("Effect::TogglePlugin: plugin runtime not installed");
-            app.push_styled_note(otto_plugin::StyledLine::plain(
+            app.push_styled_note(savvagent_plugin::StyledLine::plain(
                 rust_i18n::t!("notes.plugins-runtime-not-ready").to_string(),
             ));
             return Ok(());
@@ -485,7 +485,7 @@ async fn apply_toggle_plugin(app: &mut App, id: PluginId, enabled: bool) -> Resu
             let kind = plugin.lock().await.manifest().kind;
             if matches!(kind, PluginKind::Core) {
                 tracing::warn!(plugin = %id.as_str(), "refusing to toggle Core plugin");
-                app.push_styled_note(otto_plugin::StyledLine::plain(
+                app.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!("notes.plugin-toggle-cannot-disable-core", id = id.as_str())
                         .to_string(),
                 ));
@@ -493,7 +493,7 @@ async fn apply_toggle_plugin(app: &mut App, id: PluginId, enabled: bool) -> Resu
             }
         } else {
             tracing::warn!(plugin = %id.as_str(), "TogglePlugin: unknown plugin id");
-            app.push_styled_note(otto_plugin::StyledLine::plain(
+            app.push_styled_note(savvagent_plugin::StyledLine::plain(
                 rust_i18n::t!("notes.plugin-toggle-unknown", id = id.as_str()).to_string(),
             ));
             return Ok(());
@@ -528,7 +528,7 @@ async fn apply_toggle_plugin(app: &mut App, id: PluginId, enabled: bool) -> Resu
                     error = %e,
                     "TogglePlugin: Indexes::build failed; rolled back registry mutation",
                 );
-                app.push_styled_note(otto_plugin::StyledLine::plain(
+                app.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!(
                         "notes.plugin-toggle-indexes-failed",
                         id = id.as_str(),
@@ -564,7 +564,7 @@ async fn apply_toggle_plugin(app: &mut App, id: PluginId, enabled: bool) -> Resu
         }
         if let Err(e) = persistence::save(&entries) {
             tracing::error!(error = %e, "plugins.toml save failed");
-            app.push_styled_note(otto_plugin::StyledLine::plain(
+            app.push_styled_note(savvagent_plugin::StyledLine::plain(
                 rust_i18n::t!("notes.plugin-toggle-persist-failed", err = format!("{e:#}"))
                     .to_string(),
             ));
@@ -639,7 +639,7 @@ async fn open_screen(app: &mut App, id: &str, args: ScreenArgs) -> Result<(), St
                 .layout
                 .clone()
         };
-        let screen: Box<dyn otto_plugin::Screen> = Box::new(
+        let screen: Box<dyn savvagent_plugin::Screen> = Box::new(
             crate::plugin::builtin::splash::screen::SplashScreen::with_sandbox(
                 app.splash_sandbox.clone(),
             ),
@@ -659,7 +659,8 @@ async fn open_screen(app: &mut App, id: &str, args: ScreenArgs) -> Result<(), St
                 .clone()
         };
         let rows = build_plugins_manager_rows(&reg).await;
-        let screen: Box<dyn otto_plugin::Screen> = Box::new(PluginsManagerScreen::with_rows(rows));
+        let screen: Box<dyn savvagent_plugin::Screen> =
+            Box::new(PluginsManagerScreen::with_rows(rows));
         (screen, layout)
     } else if id == "palette" {
         // The palette owns the prompt while it is open — `open_screen`
@@ -704,7 +705,7 @@ async fn open_screen(app: &mut App, id: &str, args: ScreenArgs) -> Result<(), St
         // sheet agree from the first frame.
         let preview = screen.prompt_preview();
         app.prefill_input(preview);
-        let screen: Box<dyn otto_plugin::Screen> = Box::new(screen);
+        let screen: Box<dyn savvagent_plugin::Screen> = Box::new(screen);
         (screen, layout)
     } else if id == crate::plugin::builtin::prompt_keybindings::SCREEN_ID {
         // Build the dynamic plugin-contributed section from the live
@@ -723,7 +724,7 @@ async fn open_screen(app: &mut App, id: &str, args: ScreenArgs) -> Result<(), St
                 .clone()
         };
         let rows = build_keybindings_plugin_rows(&idx).await;
-        let screen: Box<dyn otto_plugin::Screen> = Box::new(
+        let screen: Box<dyn savvagent_plugin::Screen> = Box::new(
             crate::plugin::builtin::prompt_keybindings::build_prompt_keybindings_screen(rows),
         );
         (screen, layout)
@@ -746,8 +747,8 @@ async fn open_screen(app: &mut App, id: &str, args: ScreenArgs) -> Result<(), St
         let candidates = build_connect_candidates(&idx).await;
         let active_provider_id = app
             .active_provider_id
-            .and_then(|id| otto_plugin::ProviderId::new(id).ok());
-        let screen: Box<dyn otto_plugin::Screen> = Box::new(
+            .and_then(|id| savvagent_plugin::ProviderId::new(id).ok());
+        let screen: Box<dyn savvagent_plugin::Screen> = Box::new(
             crate::plugin::builtin::connect::screen::ConnectPickerScreen::with_candidates_and_active(
                 candidates,
                 active_provider_id,
@@ -773,7 +774,7 @@ async fn open_screen(app: &mut App, id: &str, args: ScreenArgs) -> Result<(), St
                 .layout
                 .clone()
         };
-        let screen: Box<dyn otto_plugin::Screen> = Box::new(
+        let screen: Box<dyn savvagent_plugin::Screen> = Box::new(
             crate::plugin::builtin::migration_picker::screen::MigrationPickerScreen::new(detected),
         );
         (screen, layout)
@@ -861,11 +862,11 @@ async fn build_keybindings_plugin_rows(
     rows
 }
 
-/// Format a [`otto_plugin::ChordPortable`] for the keybindings
+/// Format a [`savvagent_plugin::ChordPortable`] for the keybindings
 /// viewer. Modifier order matches the conventional `Ctrl+Alt+Shift+X`
 /// display so the rendered chords look familiar.
-fn format_chord(chord: &otto_plugin::ChordPortable) -> String {
-    use otto_plugin::KeyCodePortable;
+fn format_chord(chord: &savvagent_plugin::ChordPortable) -> String {
+    use savvagent_plugin::KeyCodePortable;
     let mut parts: Vec<&'static str> = Vec::new();
     if chord.key.modifiers.ctrl {
         parts.push("Ctrl");
@@ -913,7 +914,7 @@ fn format_chord(chord: &otto_plugin::ChordPortable) -> String {
 /// the app without advertising disabled or not-yet-connectable providers.
 async fn build_connect_candidates(
     indexes: &std::sync::Arc<tokio::sync::RwLock<crate::plugin::manifests::Indexes>>,
-) -> Vec<(otto_plugin::ProviderId, String)> {
+) -> Vec<(savvagent_plugin::ProviderId, String)> {
     let routable = {
         let idx = indexes.read().await;
         idx.slash
@@ -926,7 +927,7 @@ async fn build_connect_candidates(
         .into_iter()
         .filter(|spec| routable.contains(&format!("connect {}", spec.id)))
         .filter_map(|spec| {
-            otto_plugin::ProviderId::new(spec.id)
+            savvagent_plugin::ProviderId::new(spec.id)
                 .ok()
                 .map(|id| (id, spec.display_name.to_string()))
         })
@@ -965,7 +966,7 @@ async fn build_plugins_manager_rows(
 }
 
 /// Deliver a [`HostEvent`] to every plugin that subscribed to its
-/// [`otto_plugin::HookKind`], then apply each subscriber's returned
+/// [`savvagent_plugin::HookKind`], then apply each subscriber's returned
 /// effects independently in subscriber-registration order.
 ///
 /// `depth` is forwarded so [`Effect::RunSlash`] re-entries and
@@ -994,7 +995,7 @@ async fn build_plugins_manager_rows(
 /// 2. The TUI event loop, to forward host-originated events
 ///    (`TurnStart`, `TurnEnd`, `ToolCallStart`, `ToolCallEnd`,
 ///    `PromptSubmitted`, `TranscriptSaved`) translated from the host's
-///    existing [`otto_host::TurnEvent`] stream.
+///    existing [`savvagent_host::TurnEvent`] stream.
 pub(crate) async fn dispatch_host_event(
     app: &mut App,
     event: HostEvent,
@@ -1052,7 +1053,7 @@ async fn run_slash(
     // bypasses the plugin trait and is dispatched here directly.
     if name == "save-canvas" {
         use crate::plugin::builtin::html_canvas::slash::{dispatch, parse_args};
-        use otto_plugin::StyledLine;
+        use savvagent_plugin::StyledLine;
         let parsed = match parse_args(&args) {
             Ok(p) => p,
             Err(e) => {
@@ -1111,7 +1112,7 @@ fn apply_open_url(app: &mut App, url: String, target: UrlTarget) {
                 .spawn()
             {
                 tracing::warn!(?err, %url, "apply_open_url: failed to open URL in system browser");
-                app.push_styled_note(otto_plugin::StyledLine::plain(
+                app.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!("notes.open-url-failed", url = url).to_string(),
                 ));
             }
@@ -1127,7 +1128,7 @@ mod tests {
     use super::*;
     use crate::test_helpers::{HOME_LOCK, HomeGuard};
     use crate::{plugin::builtin::splash::SplashPlugin, splash::SandboxSplashState};
-    use otto_plugin::StyledLine;
+    use savvagent_plugin::StyledLine;
     use std::path::PathBuf;
 
     fn fresh_app() -> crate::app::App {
@@ -1154,13 +1155,13 @@ mod tests {
         let indexes = Indexes::build(&registry).await.expect("indexes build");
         app.install_plugin_runtime(registry, indexes);
 
-        open_screen(&mut app, "splash", otto_plugin::ScreenArgs::None)
+        open_screen(&mut app, "splash", savvagent_plugin::ScreenArgs::None)
             .await
             .expect("open splash screen");
 
         let (screen, _) = app.screen_stack.top().expect("splash screen pushed");
         let text = screen
-            .render(otto_plugin::Region {
+            .render(savvagent_plugin::Region {
                 x: 0,
                 y: 0,
                 width: 80,
@@ -1276,7 +1277,7 @@ mod tests {
     /// `App::next_turn_model_override` so the next worker spawn can pick it up.
     #[tokio::test]
     async fn set_next_turn_model_override_writes_field() {
-        use otto_plugin::Effect;
+        use savvagent_plugin::Effect;
         let mut app = {
             let _lock = HOME_LOCK.lock().unwrap();
             let _home = HomeGuard::new();
@@ -1398,8 +1399,8 @@ mod tests {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::{BuiltinSet, PluginRegistry};
         use async_trait::async_trait;
-        use otto_mcp::ProviderClient;
-        use otto_protocol::{
+        use savvagent_mcp::ProviderClient;
+        use savvagent_protocol::{
             CompleteRequest, CompleteResponse, ListModelsResponse, ProviderError, StreamEvent,
         };
         use tokio::sync::mpsc;
@@ -1471,12 +1472,12 @@ mod tests {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::{BuiltinSet, PluginRegistry};
         use async_trait::async_trait;
-        use otto_mcp::ProviderClient;
-        use otto_plugin::{
+        use savvagent_mcp::ProviderClient;
+        use savvagent_plugin::{
             Contributions, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
             PluginKind, ProviderId,
         };
-        use otto_protocol::{
+        use savvagent_protocol::{
             CompleteRequest, CompleteResponse, ListModelsResponse, ProviderError, StreamEvent,
         };
         use std::sync::Arc;
@@ -1614,7 +1615,7 @@ mod tests {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::{BuiltinSet, PluginRegistry};
         use async_trait::async_trait;
-        use otto_plugin::{
+        use savvagent_plugin::{
             Contributions, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
             PluginKind, ScreenArgs,
         };
@@ -1723,7 +1724,7 @@ mod tests {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::{BuiltinSet, PluginRegistry};
         use async_trait::async_trait;
-        use otto_plugin::{
+        use savvagent_plugin::{
             Contributions, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId, PluginKind,
         };
         use std::sync::Arc;
@@ -1811,12 +1812,12 @@ mod tests {
     /// `Effect::TogglePlugin` for an Optional plugin must (a) flip the
     /// registry's enabled bit, (b) rebuild the indexes so the new state
     /// is observable to dispatch, and (c) persist the change to
-    /// `~/.otto/plugins.toml`.
+    /// `~/.savvagent/plugins.toml`.
     ///
     /// HOME_LOCK is a `std::sync::Mutex` and the `HomeGuard` holds the
     /// `$HOME` redirect; both need to span the awaiting toggle so the
     /// persistence::save path lands in the per-test tempdir, not the
-    /// developer's real `~/.otto/`. Tokio's `current_thread` flavor
+    /// developer's real `~/.savvagent/`. Tokio's `current_thread` flavor
     /// keeps the future pinned to one OS thread, so holding a std Mutex
     /// across `.await` is safe — we silence the lint that catches the
     /// more general (multi-thread runtime) case.
@@ -1827,7 +1828,7 @@ mod tests {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::{BuiltinSet, PluginRegistry};
         use async_trait::async_trait;
-        use otto_plugin::{Contributions, Manifest, Plugin, PluginId, PluginKind};
+        use savvagent_plugin::{Contributions, Manifest, Plugin, PluginId, PluginKind};
 
         // Minimal Optional plugin — the toggle target.
         struct Optional;
@@ -1885,7 +1886,7 @@ mod tests {
             );
         }
 
-        // And ~/.otto/plugins.toml carries the override.
+        // And ~/.savvagent/plugins.toml carries the override.
         let loaded = plugins_toml::load();
         assert_eq!(loaded.get(&pid), Some(&false));
     }
@@ -1910,7 +1911,7 @@ mod tests {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::{BuiltinSet, PluginRegistry};
         use async_trait::async_trait;
-        use otto_plugin::{Contributions, Manifest, Plugin, PluginId, PluginKind, SlashSpec};
+        use savvagent_plugin::{Contributions, Manifest, Plugin, PluginId, PluginKind, SlashSpec};
 
         /// Two distinct plugin types that contribute the same slash name
         /// `dup` so enabling both at once causes `Indexes::build` to
@@ -2015,7 +2016,7 @@ mod tests {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::{BuiltinSet, PluginRegistry};
         use async_trait::async_trait;
-        use otto_plugin::{Contributions, Manifest, Plugin, PluginId, PluginKind};
+        use savvagent_plugin::{Contributions, Manifest, Plugin, PluginId, PluginKind};
 
         struct Core;
         #[async_trait]
@@ -2092,7 +2093,7 @@ mod tests {
     async fn toggle_plugin_unknown_id_pushes_note() {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::{BuiltinSet, PluginRegistry};
-        use otto_plugin::PluginId;
+        use savvagent_plugin::PluginId;
 
         let _lock = HOME_LOCK.lock().unwrap();
         let _home = HomeGuard::new();
@@ -2139,7 +2140,7 @@ mod tests {
         let mut app = fresh_app();
         apply_effects(
             &mut app,
-            vec![otto_plugin::Effect::SetActiveLocale {
+            vec![savvagent_plugin::Effect::SetActiveLocale {
                 code: "es".into(),
                 persist: true,
             }],
@@ -2166,7 +2167,7 @@ mod tests {
         let mut app = fresh_app();
         apply_effects(
             &mut app,
-            vec![otto_plugin::Effect::SetActiveLocale {
+            vec![savvagent_plugin::Effect::SetActiveLocale {
                 code: "pt".into(),
                 persist: false,
             }],
@@ -2191,7 +2192,7 @@ mod tests {
     /// flow.
     #[tokio::test]
     async fn prompt_api_key_effect_switches_to_api_key_entry_mode() {
-        use otto_plugin::ProviderId;
+        use savvagent_plugin::ProviderId;
 
         let mut app = {
             let _lock = HOME_LOCK.lock().unwrap();
@@ -2232,7 +2233,7 @@ mod tests {
     /// buggy plugin emitting a stale provider id can't crash the TUI.
     #[tokio::test]
     async fn prompt_api_key_with_unknown_provider_pushes_note() {
-        use otto_plugin::ProviderId;
+        use savvagent_plugin::ProviderId;
 
         let mut app = {
             let _lock = HOME_LOCK.lock().unwrap();
@@ -2468,7 +2469,7 @@ mod tests {
     ///
     /// HOME_LOCK + HomeGuard are used as in the `set_active_locale_*` tests
     /// so the `trust::save` call lands in a per-test tempdir and never
-    /// touches the developer's real `~/.otto/`.
+    /// touches the developer's real `~/.savvagent/`.
     ///
     /// Unix-only: on Windows, `dirs::home_dir()` does not consistently
     /// respect the `USERPROFILE` env var override that `HomeGuard` sets,
@@ -2538,7 +2539,7 @@ mod tests {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::registry::{BuiltinSet, PluginRegistry};
         use async_trait::async_trait;
-        use otto_plugin::{
+        use savvagent_plugin::{
             Contributions, Manifest, Plugin, PluginError, PluginId, PluginKind, SlashSpec,
         };
 
@@ -2757,7 +2758,7 @@ mod tests {
     /// persistence failed. Previously only a `tracing::warn` was emitted and
     /// the user saw nothing.
     ///
-    /// We make `~/.otto/trusted-projects.json` unwritable by pre-creating
+    /// We make `~/.savvagent/trusted-projects.json` unwritable by pre-creating
     /// a *directory* at that path. The `std::fs::write` call inside
     /// `trust::save` will then fail with `IsDirectory` (or equivalent).
     ///
@@ -2775,12 +2776,12 @@ mod tests {
         let _home = HomeGuard::new();
         let mut app = fresh_app();
 
-        // Pre-create ~/.otto/trusted-projects.json as a *directory* so
+        // Pre-create ~/.savvagent/trusted-projects.json as a *directory* so
         // that the subsequent fs::write inside trust::save will fail.
         let home = dirs::home_dir().expect("HomeGuard must set HOME");
-        let otto_dir = home.join(".otto");
-        std::fs::create_dir_all(&otto_dir).expect("create .otto dir");
-        let file_path = otto_dir.join("trusted-projects.json");
+        let savvagent_dir = home.join(".savvagent");
+        std::fs::create_dir_all(&savvagent_dir).expect("create .savvagent dir");
+        let file_path = savvagent_dir.join("trusted-projects.json");
         std::fs::create_dir_all(&file_path)
             .expect("create trusted-projects.json as directory to block writes");
 
@@ -2986,8 +2987,8 @@ mod tests {
 
             // Write a trusted-projects.json into the redirected HOME.
             let home = dirs::home_dir().expect("HomeGuard must set HOME");
-            let otto_dir = home.join(".otto");
-            std::fs::create_dir_all(&otto_dir).unwrap();
+            let savvagent_dir = home.join(".savvagent");
+            std::fs::create_dir_all(&savvagent_dir).unwrap();
             let trust_path = trust::trust_file_path(&home);
             std::fs::write(
                 &trust_path,
@@ -3032,7 +3033,7 @@ mod tests {
 
         apply_effects(
             &mut app,
-            vec![otto_plugin::Effect::SetActiveLocale {
+            vec![savvagent_plugin::Effect::SetActiveLocale {
                 code: "xx".into(),
                 persist: true,
             }],
@@ -3061,8 +3062,8 @@ mod tests {
             let _home = HomeGuard::new();
             fresh_app()
         };
-        let pid = otto_plugin::PluginId::new("internal:does-not-exist").unwrap();
-        let effs = vec![otto_plugin::Effect::RegisterPreToolGate { plugin_id: pid }];
+        let pid = savvagent_plugin::PluginId::new("internal:does-not-exist").unwrap();
+        let effs = vec![savvagent_plugin::Effect::RegisterPreToolGate { plugin_id: pid }];
         let res = apply_effects(&mut app, effs).await;
         assert!(res.is_ok());
     }
@@ -3113,7 +3114,7 @@ mod tests {
         use crate::plugin::manifests::Indexes;
         use crate::plugin::register_builtins;
         use crate::plugin::registry::PluginRegistry;
-        use otto_plugin::KeyCodePortable;
+        use savvagent_plugin::KeyCodePortable;
         use std::collections::BTreeMap;
         use std::sync::Arc;
 
@@ -3146,7 +3147,7 @@ mod tests {
             &mut app,
             vec![Effect::OpenScreen {
                 id: "palette".into(),
-                args: otto_plugin::ScreenArgs::None,
+                args: savvagent_plugin::ScreenArgs::None,
             }],
         )
         .await
@@ -3198,7 +3199,7 @@ mod tests {
             .top_mut()
             .expect("palette screen should be on the stack");
 
-        let esc_event = otto_plugin::KeyEventPortable {
+        let esc_event = savvagent_plugin::KeyEventPortable {
             code: KeyCodePortable::Esc,
             modifiers: Default::default(),
         };
@@ -3275,7 +3276,7 @@ mod tests {
             &mut app,
             vec![Effect::OpenScreen {
                 id: "palette".into(),
-                args: otto_plugin::ScreenArgs::None,
+                args: savvagent_plugin::ScreenArgs::None,
             }],
         )
         .await

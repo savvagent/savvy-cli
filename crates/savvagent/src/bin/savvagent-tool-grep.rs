@@ -1,4 +1,4 @@
-//! Bundled `otto-tool-grep` binary. Delegates to [`tool_grep::run`]
+//! Bundled `savvagent-tool-grep` binary. Delegates to [`tool_grep::run`]
 //! so the release archive ships the search tool alongside the TUI under
 //! one installer.
 

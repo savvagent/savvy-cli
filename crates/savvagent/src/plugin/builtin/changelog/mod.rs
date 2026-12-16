@@ -15,7 +15,7 @@
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, Screen, ScreenArgs,
     ScreenLayout, ScreenSpec, SlashSpec,
 };

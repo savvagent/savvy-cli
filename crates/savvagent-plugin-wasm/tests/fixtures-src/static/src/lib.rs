@@ -1,5 +1,5 @@
 //! `fixture-static` — minimum-viable wasm component for the
-//! `otto-plugin-wasm` static-world adapter tests.
+//! `savvagent-plugin-wasm` static-world adapter tests.
 //!
 //! Exports a `plugin-static` world that:
 //! - declares an `"echo"` slash command in the manifest;
@@ -18,9 +18,9 @@ mod bindings;
 
 // The `plugin-static` world's exports live at the *root* of the bindings
 // module (since they're declared at world level rather than inside a
-// nested interface). The types come in via `otto::plugin::types`.
+// nested interface). The types come in via `savvagent::plugin::types`.
 use bindings::Guest;
-use bindings::otto::plugin::types as t;
+use bindings::savvagent::plugin::types as t;
 
 struct Component;
 

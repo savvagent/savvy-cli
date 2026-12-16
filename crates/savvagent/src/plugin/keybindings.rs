@@ -1,7 +1,7 @@
 //! Keybinding routing. Scope precedence (most specific first):
 //! OnScreen(active_screen_id) > OnHome > Global.
 
-use otto_plugin::{BoundAction, ChordPortable, KeyEventPortable, KeyScope};
+use savvagent_plugin::{BoundAction, ChordPortable, KeyEventPortable, KeyScope};
 
 use crate::plugin::manifests::Indexes;
 
@@ -67,7 +67,7 @@ mod tests {
     use super::*;
     use crate::plugin::registry::PluginRegistry;
     use async_trait::async_trait;
-    use otto_plugin::{
+    use savvagent_plugin::{
         Contributions, Effect, KeyCodePortable, KeyMods, KeybindingSpec, Manifest, Plugin,
         PluginId, PluginKind, ScreenArgs,
     };

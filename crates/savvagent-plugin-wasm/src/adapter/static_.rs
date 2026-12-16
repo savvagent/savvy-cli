@@ -3,7 +3,7 @@
 //! Loads a `.wasm` component, wires the two host imports (`log`,
 //! `current-theme`), instantiates the component into a long-lived store,
 //! caches the manifest and theme catalog at construction time, and exposes
-//! a `Box<dyn otto_plugin::Plugin>` to the runtime.
+//! a `Box<dyn savvagent_plugin::Plugin>` to the runtime.
 //!
 //! ## Concurrency model
 //!
@@ -51,8 +51,8 @@ use tokio::sync::Mutex;
 use wasmtime::Store;
 use wasmtime::component::{Component, HasSelf, Linker};
 
-use otto_plugin::manifest::Manifest;
-use otto_plugin::{Effect, HostEvent, Plugin, PluginError, Region, StyledLine, ThemeEntry};
+use savvagent_plugin::manifest::Manifest;
+use savvagent_plugin::{Effect, HostEvent, Plugin, PluginError, Region, StyledLine, ThemeEntry};
 
 use crate::convert::{
     effect_from_wit, manifest_from_wit, plugin_error_from_wit, theme_color_to_wit,
@@ -62,7 +62,9 @@ use crate::engine::{EPOCH_TICK, shared_engine};
 use crate::error::WasmPluginError;
 use crate::host_imports::{log as log_host, theme};
 use crate::manifest::PluginManifest as DiskManifest;
-use crate::static_world::{self, PluginStatic, PluginStaticImports, otto::plugin::types as wit};
+use crate::static_world::{
+    self, PluginStatic, PluginStaticImports, savvagent::plugin::types as wit,
+};
 use crate::strikes::{StrikeCounter, StrikeOutcome};
 
 /// Per-store state that lives inside the wasmtime [`Store`]. The host
@@ -94,7 +96,7 @@ impl PluginStaticImports for StaticHostState {
 
 // The bindgen also requires a `Host` impl for the `types` interface. The
 // generated trait is empty; this satisfies the `add_to_linker` bound.
-impl static_world::otto::plugin::types::Host for StaticHostState {}
+impl static_world::savvagent::plugin::types::Host for StaticHostState {}
 
 /// Holds the wasm `Store` + the loaded `PluginStatic` together so calls
 /// that need both can borrow them under one lock.
@@ -436,7 +438,7 @@ impl Plugin for StaticAdapter {
 /// Render a `HostEvent` as a JSON-shaped value the wasm guest can parse.
 /// We hand-roll the projection here rather than relying on a `serde::Serialize`
 /// on `HostEvent` (which the trait-surface crate intentionally does not
-/// provide) so the wire shape is stable across otto versions.
+/// provide) so the wire shape is stable across savvagent versions.
 fn event_to_json(event: &HostEvent) -> serde_json::Value {
     use serde_json::json;
     match event {
@@ -507,7 +509,7 @@ fn event_to_json(event: &HostEvent) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::ProviderId;
+    use savvagent_plugin::ProviderId;
 
     #[test]
     fn event_to_json_covers_every_variant() {

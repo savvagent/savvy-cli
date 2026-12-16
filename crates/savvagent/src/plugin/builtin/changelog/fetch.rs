@@ -12,12 +12,12 @@ use std::time::Duration;
 /// viewer always reflects the most recent release — including entries
 /// for versions the user hasn't installed yet.
 pub const CHANGELOG_URL: &str =
-    "https://raw.githubusercontent.com/savvagent/otto/main/CHANGELOG.md";
+    "https://raw.githubusercontent.com/savvagent/savvy-cli/main/CHANGELOG.md";
 
 /// User-Agent value sent with the request. Includes the running binary
 /// version so request logs identify the caller cohort, mirroring the
 /// pattern used in [`crate::plugin::builtin::self_update::check`].
-const USER_AGENT: &str = concat!("otto-rs/", env!("CARGO_PKG_VERSION"), " (changelog)");
+const USER_AGENT: &str = concat!("savvagent-rs/", env!("CARGO_PKG_VERSION"), " (changelog)");
 
 /// Hard upper bound on the network call. The viewer is user-facing and
 /// opens on-demand; without a timeout, an unresponsive GitHub would
@@ -63,7 +63,7 @@ mod tests {
         // the build's commit and stop users from seeing entries for
         // versions they haven't installed yet.
         assert!(
-            CHANGELOG_URL.starts_with("https://raw.githubusercontent.com/savvagent/otto/"),
+            CHANGELOG_URL.starts_with("https://raw.githubusercontent.com/savvagent/savvy-cli/"),
             "URL must hit raw.githubusercontent.com: {CHANGELOG_URL}"
         );
         assert!(
@@ -73,8 +73,8 @@ mod tests {
     }
 
     #[test]
-    fn user_agent_identifies_otto() {
-        assert!(USER_AGENT.contains("otto"));
+    fn user_agent_identifies_savvagent() {
+        assert!(USER_AGENT.contains("savvagent"));
         assert!(USER_AGENT.contains("changelog"));
     }
 }

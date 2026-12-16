@@ -1,7 +1,7 @@
 //! External (wasm-discovered) plugin wiring for the TUI bootstrap.
 //!
 //! This module composes [`crate::plugin::register_builtins`] with
-//! [`otto_plugin_wasm::register::register_external`] so the TUI's
+//! [`savvagent_plugin_wasm::register::register_external`] so the TUI's
 //! single entry point — [`register_builtins_with_external`] — returns a
 //! [`BuiltinSet`] that already contains both built-in and wasm plugins.
 //!
@@ -36,7 +36,7 @@
 
 use std::path::Path;
 
-use otto_plugin_wasm::host_imports::theme::ThemeProvider;
+use savvagent_plugin_wasm::host_imports::theme::ThemeProvider;
 
 use crate::plugin::BuiltinSet;
 use crate::plugin::builtin;
@@ -48,7 +48,7 @@ use crate::providers::{ProviderSpec, install_external_providers};
 /// Argument order mirrors [`crate::plugin::register_builtins`] with two
 /// trailing additions:
 ///
-/// - `home_dir`: where to look for `~/.otto/plugins/` /
+/// - `home_dir`: where to look for `~/.savvagent/plugins/` /
 ///   `~/.claude/plugins/` and `plugin-trust.toml`. The TUI passes
 ///   `dirs::home_dir()` here. `None` skips the user-tier discovery
 ///   entirely (useful in tests that fake out the project tier only).
@@ -78,7 +78,7 @@ pub(crate) async fn register_builtins_with_external(
     project_root: std::path::PathBuf,
     transcript_path: std::sync::Arc<tokio::sync::RwLock<std::path::PathBuf>>,
     mcp_manager_seed: crate::McpManagerSeed,
-    mcp_statuses: Vec<otto_host::ToolServerStatus>,
+    mcp_statuses: Vec<savvagent_host::ToolServerStatus>,
     home_dir: Option<&Path>,
     theme: ThemeProvider,
 ) -> (BuiltinSet, Vec<String>) {
@@ -101,7 +101,8 @@ pub(crate) async fn register_builtins_with_external(
     };
 
     let result =
-        match otto_plugin_wasm::register::register_external(Some(&project_root), home, theme).await
+        match savvagent_plugin_wasm::register::register_external(Some(&project_root), home, theme)
+            .await
         {
             Ok(r) => r,
             Err(e) => {

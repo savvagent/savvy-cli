@@ -1,7 +1,7 @@
-# Otto Provider Protocol (SPP) — v0.3.0
+# Savvagent Provider Protocol (SPP) — v0.3.0
 
 A small layering on top of the [Model Context Protocol] for exposing LLM
-providers as MCP servers. Otto (the host) talks to provider servers over
+providers as MCP servers. Savvagent (the host) talks to provider servers over
 **Streamable HTTP** transport and to tool servers over **stdio** transport,
 treating both uniformly as MCP clients.
 
@@ -10,7 +10,7 @@ treating both uniformly as MCP clients.
 ## Goals
 
 1. Make adding a new model provider equivalent to writing a small standalone
-   binary, with no changes to the Otto host.
+   binary, with no changes to the Savvagent host.
 2. Stay strictly within the MCP spec for transport, framing, and error
    handling. The only thing SPP defines is **the shape of one tool's input,
    output, and progress notifications**.
@@ -162,7 +162,7 @@ refusal | network | internal`.
 
 ## Versioning
 
-The protocol version is exposed at `otto_protocol::SPP_VERSION`. Breaking
+The protocol version is exposed at `savvagent_protocol::SPP_VERSION`. Breaking
 wire changes bump the major component. Provider servers SHOULD advertise the
 version they implement via MCP server `instructions` or a future
 `provider://info` resource.

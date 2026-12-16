@@ -20,7 +20,7 @@ pub enum Target {
 }
 
 impl Target {
-    /// Resolve the current host's target triple, or `None` if otto
+    /// Resolve the current host's target triple, or `None` if savvagent
     /// has no installer assets for this combination.
     pub fn current() -> Option<Self> {
         match (std::env::consts::OS, std::env::consts::ARCH) {
@@ -34,7 +34,7 @@ impl Target {
     }
 }
 
-/// The `[[language]]` entry to merge into `~/.otto/lsp.toml` after
+/// The `[[language]]` entry to merge into `~/.savvagent/lsp.toml` after
 /// a successful install.
 #[derive(Debug, Clone, Copy)]
 pub struct LspEntryTemplate {
@@ -56,7 +56,7 @@ pub struct LspEntryTemplate {
 #[derive(Debug, Clone, Copy)]
 pub enum CommandTemplate {
     /// Write the absolute path to the binary the installer placed under
-    /// `~/.otto/lsp-bin/<id>/`. Used by `BinaryDownload` entries
+    /// `~/.savvagent/lsp-bin/<id>/`. Used by `BinaryDownload` entries
     /// whose `lsp.toml` entry needs the installer to fill in the path.
     Installed,
     /// Write this literal string into `command`. Used by `NpmGlobal`
@@ -109,7 +109,7 @@ impl InstallMethod {
 #[derive(Debug, Clone, Copy)]
 pub struct CatalogEntry {
     /// Stable id, used in `/lsp __install <id>` and as the install-dir
-    /// name under `~/.otto/lsp-bin/<id>/`.
+    /// name under `~/.savvagent/lsp-bin/<id>/`.
     pub id: &'static str,
     /// Human-readable name shown in the picker.
     pub display_name: &'static str,

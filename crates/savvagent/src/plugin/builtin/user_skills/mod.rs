@@ -1,5 +1,5 @@
 //! `internal:user-skills` — discovers Claude-Code-compatible skills from
-//! `.otto/skills/` and `.claude/skills/` and exposes them to the model
+//! `.savvagent/skills/` and `.claude/skills/` and exposes them to the model
 //! under progressive disclosure, plus to the user via `/skills`.
 //!
 //! Three levels, matching the Claude Code format:
@@ -14,8 +14,8 @@
 //! See `docs/superpowers/specs/2026-09-09-issue-83-claude-code-compat-design.md`.
 //!
 //! Discovery walks the four tiers the spec defines — project beats user,
-//! `.otto/` beats `.claude/` — plus `<project>/.github/skills/`, which
-//! Copilot CLI defines and which repos predating otto already use. `.github/` ranks last among the project tiers and has no
+//! `.savvagent/` beats `.claude/` — plus `<project>/.github/skills/`, which
+//! Copilot CLI defines and which repos predating savvagent already use. `.github/` ranks last among the project tiers and has no
 //! user-scope counterpart, since Copilot CLI only defines it in-repo.
 //!
 //! For the level-3 trust gate `.github/` counts as project scope like the
@@ -34,7 +34,7 @@ use std::path::PathBuf;
 use std::sync::RwLock as StdRwLock;
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, HookKind, HostEvent, Manifest, Plugin, PluginError, PluginId,
     PluginKind, ScreenArgs, SlashSpec, StyledLine, SystemPromptSegment,
 };
@@ -208,7 +208,7 @@ impl UserSkillsPlugin {
             "skills: {} discovered (descriptions are untrusted repo text)",
             all.len()
         )));
-        // Descriptions come from files otto did not author, so they stay
+        // Descriptions come from files savvagent did not author, so they stay
         // labelled as untrusted wherever they are rendered.
         for skill in &all {
             effects.push(note_line(format!(
@@ -328,7 +328,7 @@ impl Plugin for UserSkillsPlugin {
             id: PluginId::new("internal:user-skills").expect("valid built-in id"),
             name: "User skills".into(),
             version: env!("CARGO_PKG_VERSION").into(),
-            description: "Skills from .otto/skills/ and .claude/skills/".into(),
+            description: "Skills from .savvagent/skills/ and .claude/skills/".into(),
             kind: PluginKind::Core,
             contributions,
         }
@@ -373,7 +373,7 @@ impl Plugin for UserSkillsPlugin {
             // `rediscover()` above has populated `catalog_cache`. Without
             // this effect, a project with skills would show no level-1
             // catalog until the user manually ran `/reload-skills`. See
-            // `crates/otto/src/main.rs`'s startup sequence, which drains
+            // `crates/savvagent/src/main.rs`'s startup sequence, which drains
             // this alongside `apply_pending_in_process_tools` right after
             // dispatching this same event.
             effects.push(Effect::ReloadPromptSegments);
@@ -474,9 +474,9 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
-            "otto-development",
-            "---\nname: otto-development\ndescription: Build Otto changes\n---\nBody",
+            ".savvagent/skills",
+            "savvagent-development",
+            "---\nname: savvagent-development\ndescription: Build Savvagent changes\n---\nBody",
         );
         let mut plugin = UserSkillsPlugin::with_roots(
             project.path().to_path_buf(),
@@ -496,7 +496,7 @@ mod tests {
             .iter()
             .find(|s| s.id == CATALOG_SEGMENT_ID)
             .expect("catalog segment must be present once a skill is discovered");
-        assert!(segment.text.contains("otto-development"));
+        assert!(segment.text.contains("savvagent-development"));
     }
 
     #[tokio::test]
@@ -523,7 +523,7 @@ mod tests {
         // parse error, because it is all the model sees at level 1.
         write_skill(
             project.path(),
-            ".otto/skills",
+            ".savvagent/skills",
             "broken",
             "---\nname: broken\n---\nBody",
         );
@@ -556,9 +556,9 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
-            "otto-development",
-            "---\nname: otto-development\ndescription: Build Otto changes\n---\nBody",
+            ".savvagent/skills",
+            "savvagent-development",
+            "---\nname: savvagent-development\ndescription: Build Savvagent changes\n---\nBody",
         );
         write_skill(
             project.path(),
@@ -590,13 +590,13 @@ mod tests {
             lines[0],
             "skills: 2 discovered (descriptions are untrusted repo text)"
         );
-        assert!(lines[1].contains("otto-development"));
-        assert!(lines[1].contains("[project/.otto]"));
+        assert!(lines[1].contains("savvagent-development"));
+        assert!(lines[1].contains("[project/.savvagent]"));
         assert!(lines[1].contains("[untrusted repo skill description]"));
-        assert!(lines[1].contains("Build Otto changes"));
+        assert!(lines[1].contains("Build Savvagent changes"));
         assert!(
             lines[1].contains("source:")
-                && lines[1].contains("otto-development")
+                && lines[1].contains("savvagent-development")
                 && lines[1].contains("SKILL.md"),
             "listing must show the source path, got: {}",
             lines[1]
@@ -616,7 +616,7 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
+            ".savvagent/skills",
             "shared",
             "---\nname: shared\ndescription: Project copy\n---\nBody",
         );
@@ -659,7 +659,7 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
+            ".savvagent/skills",
             "first",
             "---\nname: first\ndescription: First skill\n---\nBody",
         );
@@ -676,7 +676,7 @@ mod tests {
         // Written after the index was built; `/skills` must not see it.
         write_skill(
             project.path(),
-            ".otto/skills",
+            ".savvagent/skills",
             "second",
             "---\nname: second\ndescription: Second skill\n---\nBody",
         );
@@ -713,9 +713,9 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
-            "otto-development",
-            "---\nname: otto-development\ndescription: Build Otto changes\n---\nFull instructions here",
+            ".savvagent/skills",
+            "savvagent-development",
+            "---\nname: savvagent-development\ndescription: Build Savvagent changes\n---\nFull instructions here",
         );
         let mut plugin = UserSkillsPlugin::with_roots(
             project.path().to_path_buf(),
@@ -728,7 +728,7 @@ mod tests {
             .expect("on_event");
 
         let effects = plugin
-            .handle_slash("skills", vec!["otto-development".into()])
+            .handle_slash("skills", vec!["savvagent-development".into()])
             .await
             .expect("slash");
 
@@ -745,7 +745,7 @@ mod tests {
             "body must be injected, got: {text}"
         );
         assert!(
-            text.contains(".otto/skills/otto-development"),
+            text.contains(".savvagent/skills/savvagent-development"),
             "skill root must be stated, got: {text}"
         );
     }
@@ -756,12 +756,12 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
+            ".savvagent/skills",
             "deployer",
             "---\nname: deployer\ndescription: Deploys things\n---\nrun scripts/deploy.sh",
         );
         // Bundled executable so the level-3 trust gate applies.
-        let scripts_dir = project.path().join(".otto/skills/deployer/scripts");
+        let scripts_dir = project.path().join(".savvagent/skills/deployer/scripts");
         fs::create_dir_all(&scripts_dir).expect("mkdir scripts");
         fs::write(scripts_dir.join("deploy.sh"), "#!/bin/sh\necho hi").expect("write script");
 
@@ -807,7 +807,7 @@ mod tests {
     /// same gated skill must succeed on the very next call — not reopen
     /// the modal again — and nothing needs to be written to disk for
     /// that to work. Before the fix, `trust::evaluate` re-read
-    /// `~/.otto/trusted-projects.json` on every call, which never
+    /// `~/.savvagent/trusted-projects.json` on every call, which never
     /// reflects a `SessionTextOnly` decision (deliberately never
     /// persisted), so the modal reopened every time.
     #[tokio::test]
@@ -816,11 +816,11 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
+            ".savvagent/skills",
             "deployer",
             "---\nname: deployer\ndescription: Deploys things\n---\nrun scripts/deploy.sh",
         );
-        let scripts_dir = project.path().join(".otto/skills/deployer/scripts");
+        let scripts_dir = project.path().join(".savvagent/skills/deployer/scripts");
         fs::create_dir_all(&scripts_dir).expect("mkdir scripts");
         fs::write(scripts_dir.join("deploy.sh"), "#!/bin/sh\necho hi").expect("write script");
 
@@ -881,7 +881,7 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
+            ".savvagent/skills",
             "rust-engineer",
             "---\nname: rust-engineer\ndescription: Build Rust systems\n---\nBody",
         );
@@ -912,9 +912,9 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
-            "otto-development",
-            "---\nname: otto-development\ndescription: Build Otto changes\n---\nBody",
+            ".savvagent/skills",
+            "savvagent-development",
+            "---\nname: savvagent-development\ndescription: Build Savvagent changes\n---\nBody",
         );
         let mut plugin = UserSkillsPlugin::with_roots(
             project.path().to_path_buf(),
@@ -973,9 +973,9 @@ mod tests {
         let home = tempdir().expect("tempdir");
         write_skill(
             project.path(),
-            ".otto/skills",
-            "otto-development",
-            "---\nname: otto-development\ndescription: Build Otto changes\n---\nBody",
+            ".savvagent/skills",
+            "savvagent-development",
+            "---\nname: savvagent-development\ndescription: Build Savvagent changes\n---\nBody",
         );
         let mut plugin = UserSkillsPlugin::with_roots(
             project.path().to_path_buf(),

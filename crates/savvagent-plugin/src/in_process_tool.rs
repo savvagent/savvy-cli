@@ -1,11 +1,11 @@
-//! `InProcessToolHandler` — otto-internal trait for tools whose
+//! `InProcessToolHandler` — savvagent-internal trait for tools whose
 //! implementation runs on the calling tokio runtime (no stdio child).
 //!
 //! Used by built-in plugins that need direct access to host state
 //! (e.g. the `task` tool needs to construct a SubHost from the
 //! parent's `Host`). The concrete context type is opaque here so this
-//! crate does not depend on `otto-host`; handlers downcast the
-//! `Arc<dyn Any>` to `otto_host::ToolCallContext`.
+//! crate does not depend on `savvagent-host`; handlers downcast the
+//! `Arc<dyn Any>` to `savvagent_host::ToolCallContext`.
 
 use async_trait::async_trait;
 use serde_json::Value;

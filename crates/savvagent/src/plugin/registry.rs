@@ -3,8 +3,8 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use otto_mcp::ProviderClient;
-use otto_plugin::{Plugin, PluginId};
+use savvagent_mcp::ProviderClient;
+use savvagent_plugin::{Plugin, PluginId};
 use tokio::sync::Mutex;
 
 use crate::plugin::builtin::provider_common::{
@@ -236,7 +236,7 @@ impl PluginRegistry {
     /// outside of dispatch calls; `try_lock()` is always uncontended in
     /// this context.
     #[allow(dead_code)] // used by Task 20 (wire set_prompt_segments at startup)
-    pub fn active_prompt_segments(&self) -> Vec<otto_plugin::SystemPromptSegment> {
+    pub fn active_prompt_segments(&self) -> Vec<savvagent_plugin::SystemPromptSegment> {
         let mut out = Vec::new();
         for id in self.enabled_ids() {
             let Some(handle) = self.get(id) else {
@@ -266,7 +266,7 @@ impl PluginRegistry {
     /// associated with `id`, leaving the plugin's slot empty. Returns
     /// `None` if `id` is unknown or the plugin doesn't currently hold a
     /// client. Called by [`crate::plugin::effects::apply_effects`] after
-    /// observing [`otto_plugin::Effect::RegisterProvider`].
+    /// observing [`savvagent_plugin::Effect::RegisterProvider`].
     ///
     /// Because [`ProviderEntry`] gives the providers and plugins maps a
     /// shared `Arc<Mutex<T>>` per provider plugin, this method observes
@@ -301,7 +301,7 @@ struct BoxedPlugin(Box<dyn Plugin>);
 
 #[async_trait::async_trait]
 impl Plugin for BoxedPlugin {
-    fn manifest(&self) -> otto_plugin::Manifest {
+    fn manifest(&self) -> savvagent_plugin::Manifest {
         self.0.manifest()
     }
 
@@ -309,30 +309,30 @@ impl Plugin for BoxedPlugin {
         &mut self,
         name: &str,
         args: Vec<String>,
-    ) -> Result<Vec<otto_plugin::Effect>, otto_plugin::PluginError> {
+    ) -> Result<Vec<savvagent_plugin::Effect>, savvagent_plugin::PluginError> {
         self.0.handle_slash(name, args).await
     }
 
     async fn on_event(
         &mut self,
-        event: otto_plugin::HostEvent,
-    ) -> Result<Vec<otto_plugin::Effect>, otto_plugin::PluginError> {
+        event: savvagent_plugin::HostEvent,
+    ) -> Result<Vec<savvagent_plugin::Effect>, savvagent_plugin::PluginError> {
         self.0.on_event(event).await
     }
 
     fn render_slot(
         &self,
         slot_id: &str,
-        region: otto_plugin::Region,
-    ) -> Vec<otto_plugin::StyledLine> {
+        region: savvagent_plugin::Region,
+    ) -> Vec<savvagent_plugin::StyledLine> {
         self.0.render_slot(slot_id, region)
     }
 
     fn create_screen(
         &self,
         id: &str,
-        args: otto_plugin::ScreenArgs,
-    ) -> Result<Box<dyn otto_plugin::Screen>, otto_plugin::PluginError> {
+        args: savvagent_plugin::ScreenArgs,
+    ) -> Result<Box<dyn savvagent_plugin::Screen>, savvagent_plugin::PluginError> {
         self.0.create_screen(id, args)
     }
 
@@ -340,7 +340,7 @@ impl Plugin for BoxedPlugin {
         &self,
         name: &str,
         args: &serde_json::Value,
-    ) -> Option<Vec<otto_plugin::StyledSpan>> {
+    ) -> Option<Vec<savvagent_plugin::StyledSpan>> {
         self.0.summarize_tool_call(name, args)
     }
 
@@ -348,20 +348,20 @@ impl Plugin for BoxedPlugin {
         &self,
         name: &str,
         result_text: &str,
-    ) -> Option<Vec<otto_plugin::StyledSpan>> {
+    ) -> Option<Vec<savvagent_plugin::StyledSpan>> {
         self.0.summarize_tool_result(name, result_text)
     }
 
-    fn themes(&self) -> Vec<otto_plugin::ThemeEntry> {
+    fn themes(&self) -> Vec<savvagent_plugin::ThemeEntry> {
         self.0.themes()
     }
 
     fn create_renderer(
         &self,
         block_type: &str,
-        id: otto_plugin::ContentBlockId,
+        id: savvagent_plugin::ContentBlockId,
         source: &str,
-    ) -> Result<Box<dyn otto_plugin::ContentRenderer>, otto_plugin::PluginError> {
+    ) -> Result<Box<dyn savvagent_plugin::ContentRenderer>, savvagent_plugin::PluginError> {
         self.0.create_renderer(block_type, id, source)
     }
 }
@@ -370,7 +370,7 @@ impl Plugin for BoxedPlugin {
 mod tests {
     use super::*;
     use async_trait::async_trait;
-    use otto_plugin::{Contributions, Manifest, PluginKind};
+    use savvagent_plugin::{Contributions, Manifest, PluginKind};
 
     /// Test plugin that takes a vendor-prefixed id and produces a Manifest
     /// using PluginId::new() (validated).
@@ -417,7 +417,7 @@ mod tests {
 mod hook_entry_tests {
     use super::*;
     use async_trait::async_trait;
-    use otto_plugin::{Contributions, Manifest, PluginId, PluginKind};
+    use savvagent_plugin::{Contributions, Manifest, PluginId, PluginKind};
 
     struct StubHookPlugin;
 
@@ -436,7 +436,9 @@ mod hook_entry_tests {
     }
 
     impl BuiltinHookPlugin for StubHookPlugin {
-        fn take_pre_tool_gate(&mut self) -> Option<std::sync::Arc<dyn otto_host::PreToolUseGate>> {
+        fn take_pre_tool_gate(
+            &mut self,
+        ) -> Option<std::sync::Arc<dyn savvagent_host::PreToolUseGate>> {
             None
         }
     }

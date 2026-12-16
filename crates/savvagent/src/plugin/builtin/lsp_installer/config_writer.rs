@@ -1,4 +1,4 @@
-//! Merge installed entries into `~/.otto/lsp.toml`.
+//! Merge installed entries into `~/.savvagent/lsp.toml`.
 
 use std::path::{Path, PathBuf};
 
@@ -9,7 +9,7 @@ use crate::plugin::builtin::lsp_installer::installer::InstallOutcome;
 
 /// A single `[[language]]` table in `lsp.toml`. Mirrors
 /// `tool_lsp::config::LanguageEntry` field-for-field, declared here so
-/// otto doesn't need a dep on tool_lsp (and so this writer is
+/// savvagent doesn't need a dep on tool_lsp (and so this writer is
 /// resilient if the tool_lsp shape evolves — we'd update this mirror
 /// at the same time).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -99,7 +99,7 @@ pub async fn merge_into_user_config(
 
 async fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
-    let tmp = PathBuf::from(dir).join(format!(".lsp.toml.otto.{}.tmp", std::process::id()));
+    let tmp = PathBuf::from(dir).join(format!(".lsp.toml.savvagent.{}.tmp", std::process::id()));
     tokio::fs::write(&tmp, bytes).await?;
     // If rename fails (cross-device, EACCES, Windows lock), the temp
     // file would otherwise linger forever. Best-effort cleanup before

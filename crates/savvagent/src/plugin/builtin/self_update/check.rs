@@ -4,7 +4,7 @@
 //! tag, compare against the running binary's compiled-in version, and
 //! produce an [`UpdateState`]. The UI surface (banner slot) and the
 //! `/update` apply path are wired in later PRs — PR 2 only mutates
-//! plugin state in response to [`otto_plugin::HostEvent::HostStarting`].
+//! plugin state in response to [`savvagent_plugin::HostEvent::HostStarting`].
 //!
 //! The trait-injected [`ReleasesFetcher`] keeps the production reqwest
 //! call out of unit tests; tests substitute a synchronous stub so the
@@ -17,12 +17,12 @@ use super::InstallMethod;
 
 /// GitHub repo to query for releases. Hardcoded — the plugin only
 /// targets this project's official release feed.
-const RELEASES_API_URL: &str = "https://api.github.com/repos/savvagent/otto/releases/latest";
+const RELEASES_API_URL: &str = "https://api.github.com/repos/savvagent/savvy-cli/releases/latest";
 
 /// User-Agent value GitHub requires on the releases endpoint. Includes
 /// the running binary version so request logs at GitHub identify the
 /// caller cohort.
-const USER_AGENT: &str = concat!("otto-rs/", env!("CARGO_PKG_VERSION"), " (self-update)");
+const USER_AGENT: &str = concat!("savvagent-rs/", env!("CARGO_PKG_VERSION"), " (self-update)");
 
 /// The plugin's view of "is there a newer release?". Stored in plugin
 /// state and read by [`crate::plugin::builtin::self_update::SelfUpdatePlugin`]'s

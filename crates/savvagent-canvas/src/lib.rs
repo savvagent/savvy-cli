@@ -1,7 +1,7 @@
-//! Inline HTML canvas renderer for otto.
+//! Inline HTML canvas renderer for savvagent.
 //!
 //! Wraps Blitz to expose a [`HtmlCanvas`] implementing
-//! [`otto_plugin::ContentRenderer`]. Phase 1 implements only
+//! [`savvagent_plugin::ContentRenderer`]. Phase 1 implements only
 //! `render`; the eventing surface lands in Phase 2.
 //!
 //! See `docs/superpowers/specs/2026-05-21-inline-html-canvas-design.md`.

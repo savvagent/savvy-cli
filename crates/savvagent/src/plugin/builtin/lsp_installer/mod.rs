@@ -13,7 +13,7 @@ pub mod progress_screen;
 pub mod screen;
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, Screen, ScreenArgs,
     ScreenLayout, ScreenSpec, SlashSpec, StyledLine,
 };
@@ -150,7 +150,7 @@ impl LspInstallerPlugin {
             }
         };
         let lsp_bin_root = match dirs::home_dir() {
-            Some(home) => home.join(".otto").join("lsp-bin"),
+            Some(home) => home.join(".savvagent").join("lsp-bin"),
             None => {
                 effs.push(push_note("/lsp: could not resolve $HOME; install aborted"));
                 return Ok(effs);
@@ -272,7 +272,7 @@ impl LspInstallerPlugin {
         }
 
         effs.push(push_note(
-            "[lsp-installer] done — restart otto to pick up the new servers",
+            "[lsp-installer] done — restart savvagent to pick up the new servers",
         ));
         Ok(effs)
     }
@@ -373,7 +373,7 @@ mod tests {
 
     #[test]
     fn create_screen_returns_progress_screen() {
-        use otto_plugin::ScreenArgs;
+        use savvagent_plugin::ScreenArgs;
         let p = LspInstallerPlugin::new();
         let screen = p
             .create_screen(
@@ -386,7 +386,7 @@ mod tests {
 
     #[test]
     fn create_screen_rejects_wrong_args_variant() {
-        use otto_plugin::ScreenArgs;
+        use savvagent_plugin::ScreenArgs;
         let p = LspInstallerPlugin::new();
         match p.create_screen("lsp_installer.progress", ScreenArgs::None) {
             Err(err) => {

@@ -1,4 +1,4 @@
-//! Bundled `otto-tool-bash` binary. Delegates to [`tool_bash::run`] so
+//! Bundled `savvagent-tool-bash` binary. Delegates to [`tool_bash::run`] so
 //! the release archive ships the bash tool alongside the TUI under one
 //! installer.
 

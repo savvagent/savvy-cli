@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use tokio::sync::RwLock;
 
-use otto_plugin as sp;
+use savvagent_plugin as sp;
 
 /// Thread-safe handle to the active theme map. Cheap to clone (internal
 /// `Arc`); read paths take a non-blocking `read().await`.
@@ -44,7 +44,7 @@ pub async fn snapshot(provider: &ThemeProvider) -> Vec<(String, sp::ThemeColor)>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use otto_plugin::ThemeColor;
+    use savvagent_plugin::ThemeColor;
 
     #[tokio::test]
     async fn provider_default_is_empty() {

@@ -21,9 +21,9 @@
 //!    regardless of any other rule. As of v0.7 the floor covers `.env*`
 //!    files plus the home-directory secret stems in
 //!    [`crate::sensitive_paths::SENSITIVE_HOME_STEMS`].
-//! 2. **Front-matter rules** parsed from `OTTO.md` YAML front-matter
+//! 2. **Front-matter rules** parsed from `SAVVAGENT.md` YAML front-matter
 //!    (immutable for the session — project-pinned).
-//! 3. **`~/.otto/permissions.toml`** rules (mutable — Always/Never
+//! 3. **`~/.savvagent/permissions.toml`** rules (mutable — Always/Never
 //!    decisions written through by [`PermissionPolicy::add_rule`]).
 //! 4. **Built-in defaults.** `read_file`/`list_dir`/`glob` allow,
 //!    `write_file` allow inside `project_root` / ask outside, `run` (bash)
@@ -195,7 +195,7 @@ pub struct SerializableRule {
     pub command: Option<String>,
 }
 
-/// On-disk shape of `~/.otto/permissions.toml`.
+/// On-disk shape of `~/.savvagent/permissions.toml`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PermissionsToml {
     /// Allow rules. First match wins; place more-specific rules first.
@@ -206,7 +206,7 @@ pub struct PermissionsToml {
     pub deny: Vec<SerializableRule>,
 }
 
-/// Permissions section of `OTTO.md`'s YAML front-matter.
+/// Permissions section of `SAVVAGENT.md`'s YAML front-matter.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct FrontMatterPermissions {
     /// Allow rules.
@@ -276,9 +276,9 @@ fn permissions_from_rules(rules: &[Rule]) -> PermissionsToml {
 #[derive(Debug, Clone)]
 pub struct PermissionPolicy {
     project_root: PathBuf,
-    /// Rules from `OTTO.md` front-matter — immutable for the session.
+    /// Rules from `SAVVAGENT.md` front-matter — immutable for the session.
     front_matter_rules: Arc<Vec<Rule>>,
-    /// Path to `~/.otto/permissions.toml`. `None` when `HOME` is unset.
+    /// Path to `~/.savvagent/permissions.toml`. `None` when `HOME` is unset.
     toml_path: Option<PathBuf>,
     /// Rules loaded from `permissions.toml`. Mutable; written through on
     /// [`PermissionPolicy::add_rule`].
@@ -299,8 +299,8 @@ pub struct PermissionPolicy {
 }
 
 impl PermissionPolicy {
-    /// Build the default policy for `project_root`. Loads OTTO.md
-    /// front-matter and `~/.otto/permissions.toml` if they exist;
+    /// Build the default policy for `project_root`. Loads SAVVAGENT.md
+    /// front-matter and `~/.savvagent/permissions.toml` if they exist;
     /// silently falls back to empty rule sets on any parse error.
     pub fn default_for(project_root: impl Into<PathBuf>) -> Self {
         let project_root = project_root.into();
@@ -413,7 +413,7 @@ impl PermissionPolicy {
 
         // 2. Front-matter rules.
         if let Some(decision) = match_first(&self.front_matter_rules, tool_name, args) {
-            return self.decision_to_verdict(decision, tool_name, args, "OTTO.md");
+            return self.decision_to_verdict(decision, tool_name, args, "SAVVAGENT.md");
         }
 
         // 3. permissions.toml rules.
@@ -530,7 +530,7 @@ impl PermissionPolicy {
 // ---------------------------------------------------------------------------
 
 fn load_front_matter_rules(project_root: &Path) -> Vec<Rule> {
-    let parsed = project::parse_otto_md(project_root);
+    let parsed = project::parse_savvagent_md(project_root);
     rules_from_permissions(parsed.permissions.allow, parsed.permissions.deny)
 }
 
@@ -544,13 +544,13 @@ fn load_toml_rules(path: &Path) -> Vec<Rule> {
     }
 }
 
-/// `~/.otto/permissions.toml`. `None` if `HOME` (and `USERPROFILE`
+/// `~/.savvagent/permissions.toml`. `None` if `HOME` (and `USERPROFILE`
 /// on Windows) are unset — the policy still works, it just can't persist.
 fn permissions_toml_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)?;
-    Some(home.join(".otto").join("permissions.toml"))
+    Some(home.join(".savvagent").join("permissions.toml"))
 }
 
 // ---------------------------------------------------------------------------
@@ -811,7 +811,7 @@ mod tests {
     #[tokio::test]
     async fn add_rule_writes_through_to_disk() {
         let dir = tempfile::tempdir().unwrap();
-        let toml_path = dir.path().join(".otto/permissions.toml");
+        let toml_path = dir.path().join(".savvagent/permissions.toml");
         let p = PermissionPolicy {
             project_root: PathBuf::from("/tmp"),
             front_matter_rules: Arc::new(Vec::new()),

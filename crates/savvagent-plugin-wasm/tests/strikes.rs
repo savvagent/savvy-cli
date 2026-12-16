@@ -19,10 +19,10 @@
 
 use std::sync::Arc;
 
-use otto_plugin::Plugin;
-use otto_plugin_wasm::adapter::StaticAdapter;
-use otto_plugin_wasm::host_imports::theme;
-use otto_plugin_wasm::manifest::PluginManifest;
+use savvagent_plugin::Plugin;
+use savvagent_plugin_wasm::adapter::StaticAdapter;
+use savvagent_plugin_wasm::host_imports::theme;
+use savvagent_plugin_wasm::manifest::PluginManifest;
 
 /// Stage a `plugin-static`-world fixture under a tempdir and return the
 /// instantiated adapter + the tempdir guard (kept alive for the duration
@@ -37,7 +37,7 @@ id = "fixture.{name}"
 name = "fixture-{name}"
 version = "0.1.0"
 world = "plugin-static"
-otto = "^0.18"
+savvagent = "^0.18"
 "#
     );
     std::fs::write(tmp.path().join("plugin.toml"), toml).expect("write plugin.toml");

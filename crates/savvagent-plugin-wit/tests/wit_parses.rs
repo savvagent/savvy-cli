@@ -1,7 +1,7 @@
 //! Sanity test: every WIT file in the crate parses cleanly with `wit-parser`,
 //! and the canonical interfaces (`types`, `spp`) plus the three world
 //! skeletons (`plugin-static`, `plugin-interactive`, `plugin-provider`)
-//! resolve in a single `otto:plugin@0.1.0` package, with each world
+//! resolve in a single `savvagent:plugin@0.1.0` package, with each world
 //! exporting the contract the host adapters depend on.
 //!
 //! This guards against (a) accidental syntactic regressions in any `.wit`
@@ -38,8 +38,8 @@ fn package_namespace_and_interfaces() {
         .map(|(_, p)| p)
         .expect("at least one package");
     assert_eq!(
-        pkg.name.namespace, "otto",
-        "package namespace must stay `otto`",
+        pkg.name.namespace, "savvagent",
+        "package namespace must stay `savvagent`",
     );
     assert_eq!(
         pkg.name.name, "plugin",
@@ -135,7 +135,7 @@ fn plugin_interactive_world_shape() {
         // constructor to live in the same interface to avoid an
         // import/export boundary crossing). `manifest` stays at world
         // level as a plain function export.
-        &["manifest", "otto:plugin/screens@0.1.0"],
+        &["manifest", "savvagent:plugin/screens@0.1.0"],
         &["log", "current-theme"],
     );
 }
@@ -150,9 +150,9 @@ fn plugin_provider_world_shape() {
         &["manifest", "complete", "list-models", "count-tokens"],
         &[
             "log",
-            "otto:plugin/http-capability@0.1.0",
-            "otto:plugin/keyring-capability@0.1.0",
-            "otto:plugin/progress-capability@0.1.0",
+            "savvagent:plugin/http-capability@0.1.0",
+            "savvagent:plugin/keyring-capability@0.1.0",
+            "savvagent:plugin/progress-capability@0.1.0",
         ],
     );
 }

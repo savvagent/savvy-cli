@@ -9,7 +9,7 @@
 //! `apply_effects::open_screen`.
 
 use async_trait::async_trait;
-use otto_plugin::{
+use savvagent_plugin::{
     Contributions, Effect, Manifest, Plugin, PluginError, PluginId, PluginKind, Screen, ScreenArgs,
     ScreenLayout, ScreenSpec, SlashSpec, StyledLine,
 };
@@ -185,7 +185,7 @@ fn editing_rows() -> Vec<KeybindingRow> {
     ]
 }
 
-/// Undo/redo (otto intercepts + tui-textarea defaults) plus the
+/// Undo/redo (savvagent intercepts + tui-textarea defaults) plus the
 /// shell-style prompt-history recall bound on Up/Down at an empty input.
 fn history_rows() -> Vec<KeybindingRow> {
     vec![
@@ -196,7 +196,7 @@ fn history_rows() -> Vec<KeybindingRow> {
 }
 
 /// Mouse capture is enabled on a best-effort basis at startup (see
-/// `crates/otto/src/tui.rs`'s `EnableMouseCapture` call, which logs a
+/// `crates/savvagent/src/tui.rs`'s `EnableMouseCapture` call, which logs a
 /// warning and continues if the terminal doesn't support it). When it's on,
 /// it suppresses the terminal's native click-drag text selection everywhere
 /// in the app; Shift bypasses it for native selection/copy.
@@ -264,7 +264,7 @@ mod tests {
         // The rendered lines should contain the chord.
         // (We can't introspect sections via the screen directly; we
         // verify by checking the rendered region instead.)
-        let lines = s.render(otto_plugin::Region {
+        let lines = s.render(savvagent_plugin::Region {
             x: 0,
             y: 0,
             width: 80,

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use otto_plugin::{ContentBlockId, ContentRenderer, PixelFormat, PixelSize};
+use savvagent_plugin::{ContentBlockId, ContentRenderer, PixelFormat, PixelSize};
 
 /// Lives inside [`App`]. Owns one renderer per live canvas block.
 ///
@@ -149,13 +149,13 @@ impl CanvasRegistry {
     }
 }
 
-/// Build an `image::DynamicImage` from a plugin-emitted [`otto_plugin::Frame`].
+/// Build an `image::DynamicImage` from a plugin-emitted [`savvagent_plugin::Frame`].
 ///
-/// Frames are RGBA8 by contract (see `crates/otto-canvas/src/canvas.rs`),
+/// Frames are RGBA8 by contract (see `crates/savvagent-canvas/src/canvas.rs`),
 /// but we accept BGRA8 by swapping byte channels rather than rejecting the
 /// frame outright. Returns `None` for empty frames or when the byte buffer's
 /// length doesn't match `width * height * 4`.
-fn frame_to_dynamic_image(frame: &otto_plugin::Frame) -> Option<image::DynamicImage> {
+fn frame_to_dynamic_image(frame: &savvagent_plugin::Frame) -> Option<image::DynamicImage> {
     if frame.width == 0 || frame.height == 0 {
         return None;
     }
@@ -186,10 +186,10 @@ impl std::fmt::Debug for CanvasRegistry {
     }
 }
 
-use otto_host::{NetOverride, SandboxConfig, ToolCallStatus, TranscriptFile, TurnEvent};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::widgets::{Block, BorderType, Borders};
 use ratatui_explorer::{FileExplorer, FileExplorerBuilder, Theme};
+use savvagent_host::{NetOverride, SandboxConfig, ToolCallStatus, TranscriptFile, TurnEvent};
 use serde_json::Value;
 use tui_textarea::{TextArea, WrapMode};
 
@@ -248,7 +248,7 @@ pub enum InputMode {
     /// a `oneshot` keyed by `id`. The user picks Once /
     /// AlwaysThisSession / DenyOnce / DenyAlways via a single-key
     /// hotkey; the choice is forwarded to
-    /// [`otto_host::Host::resolve_bash_network_decision`].
+    /// [`savvagent_host::Host::resolve_bash_network_decision`].
     BashNetworkPrompt {
         /// Opaque host-side request id; pass back when resolving.
         id: u64,
@@ -263,7 +263,7 @@ pub enum InputMode {
     /// canvas but no specific element yet).
     Canvas {
         /// Which canvas holds focus (key into `App::canvas_registry`).
-        id: otto_plugin::ContentBlockId,
+        id: savvagent_plugin::ContentBlockId,
         /// Currently focused element index within the canvas, if any.
         ///
         /// `#[allow(dead_code)]`: stored now, read by the key/mouse
@@ -282,7 +282,7 @@ pub enum InputMode {
 pub struct PendingModelChange {
     /// Bare model id requested by the picker (no `models/` prefix).
     pub id: String,
-    /// Whether the change should be persisted to `~/.otto/models.toml`.
+    /// Whether the change should be persisted to `~/.savvagent/models.toml`.
     pub persist: bool,
 }
 
@@ -311,7 +311,7 @@ pub struct PendingModelChange {
 pub struct PendingPoolAdd {
     /// Provider id (`"anthropic"`, `"gemini"`, etc.) — drains into the
     /// per-id dispatch in `apply_pending_pool_add`.
-    pub id: otto_plugin::ProviderId,
+    pub id: savvagent_plugin::ProviderId,
     /// Human-readable display name carried in the effect payload; used
     /// for the "Connected to …" note when the add succeeds.
     pub display_name: String,
@@ -364,7 +364,7 @@ pub enum Entry {
         name: String,
         /// Raw JSON arguments the model passed to the tool. Passed to
         /// `ToolSummaryRouter::summarize_call` during the async pre-render
-        /// step; falls back to `otto_plugin::styled::json_spans` when
+        /// step; falls back to `savvagent_plugin::styled::json_spans` when
         /// no plugin claims this tool name.
         args: serde_json::Value,
         /// Outcome (None while running).
@@ -389,7 +389,7 @@ pub enum Entry {
     Canvas {
         /// Host-assigned id, matching the renderer key in the
         /// canvas registry.
-        id: otto_plugin::ContentBlockId,
+        id: savvagent_plugin::ContentBlockId,
         /// Final HTML source (after streaming completes).
         source: String,
         /// In-flight source buffer during streaming, swapped to
@@ -415,7 +415,7 @@ pub struct Command {
 
 /// Parsed `/bash` slash-command suffix. The TUI uses this to thread a
 /// per-call network override down to
-/// [`otto_host::Host::run_bash_command`].
+/// [`savvagent_host::Host::run_bash_command`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BashCommand {
     /// Per-call override of `tool-bash`'s network access. See
@@ -539,7 +539,7 @@ pub struct App {
     pub live_text: String,
     /// True while a turn is in flight.
     pub is_loading: bool,
-    /// Set when the app handles [`otto_plugin::Effect::Quit`] so the
+    /// Set when the app handles [`savvagent_plugin::Effect::Quit`] so the
     /// event loop exits on the next tick.
     pub should_quit: bool,
     /// Approximate context size (chars / 4) — naive token estimate.
@@ -595,14 +595,14 @@ pub struct App {
     pub resumed_at: Option<String>,
 
     /// Theme applied to the render path. Loaded from
-    /// `~/.otto/config.toml`'s `[theme]` section at startup;
+    /// `~/.savvagent/config.toml`'s `[theme]` section at startup;
     /// mutated by the `internal:themes` plugin via
     /// `Effect::SetActiveTheme` and persisted (when `persist = true`)
     /// by `apply_effects`.
     pub active_theme: crate::plugin::builtin::themes::catalog::Theme,
 
     /// Currently-active locale code (e.g. `"en"`). Loaded at startup
-    /// from `~/.otto/config.toml`'s `[language]` section (or env
+    /// from `~/.savvagent/config.toml`'s `[language]` section (or env
     /// detection); mutated by `apply_effects` on
     /// `Effect::SetActiveLocale`.
     pub active_language: String,
@@ -627,19 +627,20 @@ pub struct App {
     pub screen_stack: crate::plugin::screen_stack::ScreenStack,
 
     /// Provider clients announced by provider plugins via
-    /// [`otto_plugin::Effect::RegisterProvider`], keyed by stable
+    /// [`savvagent_plugin::Effect::RegisterProvider`], keyed by stable
     /// provider id. PR 6 only stores the clients here; PR 7 wires them
-    /// into [`otto_host::Host`] so the tool loop can talk through
+    /// into [`savvagent_host::Host`] so the tool loop can talk through
     /// them. Boxed-trait-object so the same map can hold the
     /// per-provider client implementations side by side.
-    pub registered_providers: std::collections::HashMap<String, Box<dyn otto_mcp::ProviderClient>>,
+    pub registered_providers:
+        std::collections::HashMap<String, Box<dyn savvagent_mcp::ProviderClient>>,
 
     /// Model catalog cache for the `/model` picker. Refreshed after
     /// each `/connect` and `/model <id>` by calling `host.list_models()`
     /// and translating its `models` field into `Vec<ModelEntry>`. Empty
     /// when no host is up or when the active provider's `list_models`
     /// failed; the picker handles both gracefully.
-    pub cached_models: Vec<otto_plugin::ModelEntry>,
+    pub cached_models: Vec<savvagent_plugin::ModelEntry>,
 
     /// Queued by `Effect::SetActiveModel` (emitted by the model picker).
     /// The `run_app` loop drains this after each `apply_effects` call
@@ -650,7 +651,7 @@ pub struct App {
 
     /// Queued by `Effect::RegisterProvider`; drained by
     /// `main.rs::apply_pending_pool_add` which has host-slot access.
-    /// Carries the constructed [`otto_mcp::ProviderClient`] over
+    /// Carries the constructed [`savvagent_mcp::ProviderClient`] over
     /// the no-host-slot boundary so the silent-connect path can add the
     /// provider to the host pool (not just the TUI's `registered_providers`
     /// view).
@@ -659,7 +660,7 @@ pub struct App {
     /// Queued by `Effect::RegisterPreToolGate`; drained by
     /// `main.rs::apply_pending_gate` which has host-slot access.
     /// `None` when no gate is queued.
-    pub pending_gate: Option<std::sync::Arc<dyn otto_host::PreToolUseGate>>,
+    pub pending_gate: Option<std::sync::Arc<dyn savvagent_host::PreToolUseGate>>,
 
     /// Queued by `Effect::RegisterInProcessTool`; drained by
     /// `main.rs::apply_pending_in_process_tool` which has host-slot
@@ -668,8 +669,10 @@ pub struct App {
     /// (currently only `internal:user-agents` registers `task`, but the
     /// vector keeps the door open for future registrants without a
     /// follow-up refactor).
-    pub pending_in_process_tools:
-        Vec<(otto_protocol::ToolDef, otto_plugin::InProcessToolHandlerArc)>,
+    pub pending_in_process_tools: Vec<(
+        savvagent_protocol::ToolDef,
+        savvagent_plugin::InProcessToolHandlerArc,
+    )>,
 
     /// Queued by `Effect::ReloadRoutingRules`; drained by
     /// `main.rs::apply_pending_routing_reload`.
@@ -723,15 +726,15 @@ pub struct App {
     /// canvas id. The mouse handler in `main.rs::run_app` runs outside the
     /// render pass, so it reads these persisted rects rather than the
     /// transient overlays produced during `render_log`.
-    pub(crate) canvas_click_targets: Vec<(otto_plugin::ContentBlockId, ratatui::layout::Rect)>,
+    pub(crate) canvas_click_targets: Vec<(savvagent_plugin::ContentBlockId, ratatui::layout::Rect)>,
 
     /// Maps streaming block index → [`ContentBlockId`] for in-flight
     /// HTML blocks. Populated on `TurnEvent::HtmlBlockStart`, consumed
     /// on `TurnEvent::HtmlBlockStop`.
-    pub(crate) html_block_index_to_id: HashMap<u32, otto_plugin::ContentBlockId>,
+    pub(crate) html_block_index_to_id: HashMap<u32, savvagent_plugin::ContentBlockId>,
 
     /// One-turn model override populated by
-    /// [`otto_plugin::Effect::SetNextTurnModelOverride`] and consumed
+    /// [`savvagent_plugin::Effect::SetNextTurnModelOverride`] and consumed
     /// by the worker spawn at the start of the next turn. `None`
     /// means "use the provider's currently-active model."
     pub next_turn_model_override: Option<String>,
@@ -744,7 +747,7 @@ pub struct App {
     /// In-memory trust state for the session, shared with the
     /// `internal:user-slash-commands` plugin so `handle_slash` can
     /// read trust without going through `App`. Loaded from
-    /// `~/.otto/trusted-projects.json` at startup; `Always`
+    /// `~/.savvagent/trusted-projects.json` at startup; `Always`
     /// decisions persist back via `Effect::SetTrustLevel`.
     pub trust_levels: std::sync::Arc<
         tokio::sync::RwLock<
@@ -859,19 +862,19 @@ pub(crate) fn log_scroll_offset_after_wheel(
 /// `None` if the cell is outside every canvas. Pure so the routing logic in
 /// `main.rs::run_app` (which can't easily be unit-tested) is exercised here.
 pub(crate) fn canvas_hit(
-    targets: &[(otto_plugin::ContentBlockId, ratatui::layout::Rect)],
+    targets: &[(savvagent_plugin::ContentBlockId, ratatui::layout::Rect)],
     col: u16,
     row: u16,
-    cell: otto_canvas::CellPixelSize,
-) -> Option<(otto_plugin::ContentBlockId, u32, u32)> {
+    cell: savvagent_canvas::CellPixelSize,
+) -> Option<(savvagent_plugin::ContentBlockId, u32, u32)> {
     for (id, rect) in targets {
-        let cell_rect = otto_canvas::CellRect {
+        let cell_rect = savvagent_canvas::CellRect {
             col: rect.x,
             row: rect.y,
             width: rect.width,
             height: rect.height,
         };
-        if let Some((px, py)) = otto_canvas::cell_to_pixel(cell_rect, cell, col, row) {
+        if let Some((px, py)) = savvagent_canvas::cell_to_pixel(cell_rect, cell, col, row) {
             return Some((*id, px, py));
         }
     }
@@ -891,7 +894,7 @@ impl App {
     /// routing lands in Tasks 21-25, but `-D warnings` treats unused
     /// non-test items in this binary crate as errors.
     #[allow(dead_code)]
-    pub(crate) fn is_canvas_focused(&self, id: otto_plugin::ContentBlockId) -> bool {
+    pub(crate) fn is_canvas_focused(&self, id: savvagent_plugin::ContentBlockId) -> bool {
         matches!(self.input_mode, InputMode::Canvas { id: x, .. } if x == id)
     }
 
@@ -900,7 +903,7 @@ impl App {
     #[allow(dead_code)]
     pub(crate) fn focus_canvas(
         &mut self,
-        id: otto_plugin::ContentBlockId,
+        id: savvagent_plugin::ContentBlockId,
         element_idx: Option<u32>,
     ) {
         if let InputMode::Canvas { id: prev, .. } = self.input_mode {
@@ -944,7 +947,7 @@ impl App {
         // the session's lifetime, and shared with user-hooks payloads so
         // their `transcript_path` field points at a real file.
         let session_id = format!(
-            "otto-{}",
+            "savvagent-{}",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_millis())
@@ -1269,10 +1272,10 @@ impl App {
     /// Called when a `TurnEvent::HtmlBlockStart` arrives.
     ///
     /// Flushes any buffered live text, allocates a fresh
-    /// [`otto_plugin::ContentBlockId`], and pushes an `Entry::Canvas`
+    /// [`savvagent_plugin::ContentBlockId`], and pushes an `Entry::Canvas`
     /// with an empty `source_preview` (the streaming accumulator). Returns
     /// the allocated id so the caller can record the `index → id` mapping.
-    pub fn handle_html_block_start(&mut self) -> otto_plugin::ContentBlockId {
+    pub fn handle_html_block_start(&mut self) -> savvagent_plugin::ContentBlockId {
         self.flush_live_text();
         let id = self.canvas_registry.allocate_id();
         self.entries.push(Entry::Canvas {
@@ -1288,7 +1291,11 @@ impl App {
     /// Appends `fragment` to the `source_preview` buffer of the
     /// `Entry::Canvas` that was created for `id`. No-op if the entry
     /// is not found or has already been finalized (`source_preview` is `None`).
-    pub fn handle_html_block_delta(&mut self, id: otto_plugin::ContentBlockId, fragment: &str) {
+    pub fn handle_html_block_delta(
+        &mut self,
+        id: savvagent_plugin::ContentBlockId,
+        fragment: &str,
+    ) {
         if let Some(Entry::Canvas {
             source_preview,
             id: entry_id,
@@ -1311,7 +1318,7 @@ impl App {
     /// `None`, marking the entry as fully received. Renderer creation is
     /// async and handled separately in `main.rs` via
     /// [`App::try_create_canvas_renderer`].
-    pub fn handle_html_block_stop(&mut self, id: otto_plugin::ContentBlockId) {
+    pub fn handle_html_block_stop(&mut self, id: savvagent_plugin::ContentBlockId) {
         if let Some(Entry::Canvas {
             source,
             source_preview,
@@ -1328,7 +1335,7 @@ impl App {
 
     /// Return all finalized canvases (not in-flight previews) in
     /// transcript order. Used by /save-canvas.
-    pub fn canvas_sources_in_order(&self) -> Vec<(otto_plugin::ContentBlockId, String)> {
+    pub fn canvas_sources_in_order(&self) -> Vec<(savvagent_plugin::ContentBlockId, String)> {
         self.entries
             .iter()
             .filter_map(|e| match e {
@@ -1595,7 +1602,7 @@ impl App {
     /// so they look distinct from live calls. Called after `load_transcript`
     /// succeeds so the user can see prior context.
     pub fn replay_transcript(&mut self, record: &TranscriptFile) {
-        use otto_protocol::{ContentBlock, Role};
+        use savvagent_protocol::{ContentBlock, Role};
 
         self.entries.clear();
         self.live_text.clear();
@@ -1660,7 +1667,7 @@ impl App {
                                 // assistant block, so it's naturally excluded.
                                 let id = self.canvas_registry.allocate_id();
                                 let mut renderer: Box<dyn ContentRenderer> =
-                                    Box::new(otto_canvas::HtmlCanvas::new(id, source));
+                                    Box::new(savvagent_canvas::HtmlCanvas::new(id, source));
                                 // Restore interactive state if present
                                 // (base64 STANDARD → bytes). Decode/restore
                                 // failures are soft: log and fall back to
@@ -1888,7 +1895,7 @@ impl App {
     /// Append a styled-line note to the conversation log. Flattens the
     /// `StyledLine`'s spans into plain text; styling is dropped for now
     /// (preserved in the effect payload for future log-styling work).
-    pub fn push_styled_note(&mut self, line: otto_plugin::StyledLine) {
+    pub fn push_styled_note(&mut self, line: savvagent_plugin::StyledLine) {
         let text: String = line.spans.iter().map(|s| s.text.as_str()).collect();
         self.push_note(text);
     }
@@ -1925,7 +1932,7 @@ impl App {
     /// Owning vec of provider ids that the TUI knows are connected.
     /// Source: the `registered_providers` field populated by the
     /// `RegisterProvider` arm of `apply_effects` (see
-    /// `crates/otto/src/plugin/effects.rs`). This is **not** a
+    /// `crates/savvagent/src/plugin/effects.rs`). This is **not** a
     /// direct view of the host pool — a provider plugin must emit
     /// `Effect::RegisterProvider` for the id to appear here. In normal
     /// TUI operation that effect is fired by each provider plugin's
@@ -1939,10 +1946,10 @@ impl App {
     ///
     /// Used by `render_routing_show` (in `main.rs`) to label routing rules
     /// whose target provider isn't connected.
-    pub fn connected_provider_ids(&self) -> Vec<otto_protocol::ProviderId> {
+    pub fn connected_provider_ids(&self) -> Vec<savvagent_protocol::ProviderId> {
         self.registered_providers
             .keys()
-            .filter_map(|s| match otto_protocol::ProviderId::new(s) {
+            .filter_map(|s| match savvagent_protocol::ProviderId::new(s) {
                 Ok(id) => Some(id),
                 Err(e) => {
                     tracing::warn!(
@@ -1971,7 +1978,7 @@ impl App {
 
     /// Replace the prompt textarea contents with `text` and put the cursor at
     /// the very end. Called by `apply_effects` in response to
-    /// [`otto_plugin::Effect::PrefillInput`]. The command palette emits
+    /// [`savvagent_plugin::Effect::PrefillInput`]. The command palette emits
     /// `PrefillInput { text: "/cmd " }` for slashes that need an argument
     /// (e.g. `/bash`) so the user can complete the line via the
     /// `@` file picker instead of executing the command with no args.
@@ -1998,7 +2005,7 @@ impl App {
                 self.active_theme = theme;
             }
             None => {
-                self.push_styled_note(otto_plugin::StyledLine::plain(
+                self.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!("notes.theme-not-found", slug = slug).to_string(),
                 ));
             }
@@ -2017,14 +2024,14 @@ impl App {
             self.active_language = code;
             true
         } else {
-            self.push_styled_note(otto_plugin::StyledLine::plain(
+            self.push_styled_note(savvagent_plugin::StyledLine::plain(
                 rust_i18n::t!("notes.language-not-found", code = code).to_string(),
             ));
             false
         }
     }
 
-    /// Persist the active locale to `~/.otto/config.toml`'s
+    /// Persist the active locale to `~/.savvagent/config.toml`'s
     /// `[language]` section. Errors surface as a styled note; the
     /// in-memory selection is kept either way. Called from
     /// `apply_effects` on `Effect::SetActiveLocale { persist: true }`.
@@ -2035,12 +2042,12 @@ impl App {
                 let native = crate::plugin::builtin::language::catalog::lookup(&code)
                     .map(|l| l.native_name)
                     .unwrap_or(code.as_str());
-                self.push_styled_note(otto_plugin::StyledLine::plain(
+                self.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!("notes.language-set", native = native).to_string(),
                 ));
             }
             Err(e) => {
-                self.push_styled_note(otto_plugin::StyledLine::plain(
+                self.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!(
                         "notes.language-persistence-failed",
                         code = code,
@@ -2052,7 +2059,7 @@ impl App {
         }
     }
 
-    /// Persist the active theme to `~/.otto/config.toml`'s
+    /// Persist the active theme to `~/.savvagent/config.toml`'s
     /// `[theme]` section. Errors surface as a styled note; the
     /// in-memory selection is kept either way so the session-scoped UX
     /// is consistent.
@@ -2062,12 +2069,12 @@ impl App {
         let theme = self.active_theme;
         match crate::plugin::builtin::themes::catalog::save(theme) {
             Ok(()) => {
-                self.push_styled_note(otto_plugin::StyledLine::plain(
+                self.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!("notes.theme-set", slug = theme.name()).to_string(),
                 ));
             }
             Err(e) => {
-                self.push_styled_note(otto_plugin::StyledLine::plain(
+                self.push_styled_note(savvagent_plugin::StyledLine::plain(
                     rust_i18n::t!(
                         "notes.theme-persistence-failed",
                         slug = theme.name(),
@@ -2081,18 +2088,18 @@ impl App {
 
     /// Set the active LLM provider. Stub — full wiring in PR 5.
     #[allow(unused_variables)]
-    pub fn set_active_provider(&mut self, id: otto_plugin::ProviderId) {
+    pub fn set_active_provider(&mut self, id: savvagent_plugin::ProviderId) {
         tracing::debug!("set_active_provider effect ignored in PR 3");
     }
 
     /// Register a provider announced by a plugin. v0.9 stores the constructed
-    /// [`otto_mcp::ProviderClient`] in a per-id map and surfaces a note;
-    /// PR 7 wires this client into the [`otto_host::Host`] tool-loop.
+    /// [`savvagent_mcp::ProviderClient`] in a per-id map and surfaces a note;
+    /// PR 7 wires this client into the [`savvagent_host::Host`] tool-loop.
     pub fn register_provider(
         &mut self,
-        id: otto_plugin::ProviderId,
+        id: savvagent_plugin::ProviderId,
         display_name: String,
-        client: Box<dyn otto_mcp::ProviderClient>,
+        client: Box<dyn savvagent_mcp::ProviderClient>,
     ) {
         tracing::info!(
             provider_id = %id.as_str(),
@@ -2101,7 +2108,7 @@ impl App {
         );
         self.registered_providers
             .insert(id.as_str().to_string(), client);
-        self.push_styled_note(otto_plugin::StyledLine::plain(
+        self.push_styled_note(savvagent_plugin::StyledLine::plain(
             rust_i18n::t!("splash.connected-to", provider = display_name).to_string(),
         ));
     }
@@ -2173,7 +2180,7 @@ fn truncate(s: &str, max: usize) -> String {
 ///
 /// Files that cannot be read or parsed as JSON are silently skipped.
 pub fn collect_transcript_entries(dir: &std::path::Path) -> Vec<TranscriptEntry> {
-    use otto_protocol::ContentBlock;
+    use savvagent_protocol::ContentBlock;
 
     let Ok(read_dir) = std::fs::read_dir(dir) else {
         return Vec::new();
@@ -2206,7 +2213,7 @@ pub fn collect_transcript_entries(dir: &std::path::Path) -> Vec<TranscriptEntry>
                     continue;
                 };
                 let Ok(msgs) =
-                    serde_json::from_value::<Vec<otto_protocol::Message>>(msgs_val.clone())
+                    serde_json::from_value::<Vec<savvagent_protocol::Message>>(msgs_val.clone())
                 else {
                     continue;
                 };
@@ -2214,7 +2221,8 @@ pub fn collect_transcript_entries(dir: &std::path::Path) -> Vec<TranscriptEntry>
                 (sa, msgs)
             }
             serde_json::Value::Array(_) => {
-                let Ok(msgs) = serde_json::from_value::<Vec<otto_protocol::Message>>(root.clone())
+                let Ok(msgs) =
+                    serde_json::from_value::<Vec<savvagent_protocol::Message>>(root.clone())
                 else {
                     continue;
                 };
@@ -2252,7 +2260,7 @@ pub fn collect_transcript_entries(dir: &std::path::Path) -> Vec<TranscriptEntry>
         // First user message text as preview.
         let preview = messages
             .iter()
-            .find(|m| m.role == otto_protocol::Role::User)
+            .find(|m| m.role == savvagent_protocol::Role::User)
             .and_then(|m| {
                 m.content.iter().find_map(|b| {
                     if let ContentBlock::Text { text } = b {
@@ -2327,7 +2335,7 @@ mod tests {
     /// `host.set_prompt_segments(registry.active_prompt_segments())` right
     /// after `app.install_plugin_runtime(registry, indexes)`. The host's
     /// `set_prompt_segments` / `active_prompt_segments` round-trip is covered
-    /// in `otto-host`; this test pins the "what gets pushed" side.
+    /// in `savvagent-host`; this test pins the "what gets pushed" side.
     #[tokio::test]
     async fn startup_pushes_html_canvas_segment_to_host() {
         let _lock = crate::test_helpers::HOME_LOCK.lock().unwrap();
@@ -2859,7 +2867,7 @@ mod tests {
         let mut app = fresh_app();
         app.apply_turn_event(TurnEvent::BashNetworkRequested {
             id: 7,
-            summary: otto_host::BASH_NETWORK_PROMPT_SUMMARY.into(),
+            summary: savvagent_host::BASH_NETWORK_PROMPT_SUMMARY.into(),
         });
         match &app.input_mode {
             InputMode::BashNetworkPrompt { id, summary } => {
@@ -3019,7 +3027,7 @@ mod tests {
 
     #[test]
     fn most_recent_routing_decision_parses_heuristic_badge() {
-        // Round-trip pin against `otto_host::router::heuristics::HeuristicKind`'s
+        // Round-trip pin against `savvagent_host::router::heuristics::HeuristicKind`'s
         // `Display`: a rename of "short"/"coding" would silently break the badge
         // parser without this test. The Display output is a cross-crate contract.
         let mut app = fresh_app();
@@ -3056,7 +3064,7 @@ mod tests {
     #[test]
     fn entry_carries_canvas_variant() {
         let e = Entry::Canvas {
-            id: otto_plugin::ContentBlockId(7),
+            id: savvagent_plugin::ContentBlockId(7),
             source: "<p>hi</p>".into(),
             source_preview: None,
         };
@@ -3066,7 +3074,7 @@ mod tests {
                 source,
                 source_preview,
             } => {
-                assert_eq!(id, otto_plugin::ContentBlockId(7));
+                assert_eq!(id, savvagent_plugin::ContentBlockId(7));
                 assert_eq!(source, "<p>hi</p>");
                 assert!(source_preview.is_none());
             }
@@ -3084,7 +3092,7 @@ mod tests {
 
         let mut app = App::new("model".into(), PathBuf::from("/tmp"), "en".to_string());
         app.entries.push(Entry::Canvas {
-            id: otto_plugin::ContentBlockId(3),
+            id: savvagent_plugin::ContentBlockId(3),
             source: "<p>x</p>".into(),
             source_preview: None,
         });
@@ -3108,7 +3116,7 @@ mod tests {
     #[test]
     fn focus_canvas_sets_input_mode_and_is_focused() {
         let mut app = fresh_app();
-        let id = otto_plugin::ContentBlockId(7);
+        let id = savvagent_plugin::ContentBlockId(7);
         // No renderer registered for `id`; freeze/thaw must no-op gracefully.
         app.focus_canvas(id, Some(2));
         assert!(app.is_canvas_focused(id));
@@ -3123,7 +3131,7 @@ mod tests {
     #[test]
     fn unfocus_canvas_returns_to_editing() {
         let mut app = fresh_app();
-        let id = otto_plugin::ContentBlockId(8);
+        let id = savvagent_plugin::ContentBlockId(8);
         app.focus_canvas(id, None);
         app.unfocus_canvas();
         assert!(matches!(app.input_mode, InputMode::Editing));
@@ -3132,14 +3140,14 @@ mod tests {
 
     #[test]
     fn canvas_hit_maps_cell_to_pixel_offset_in_matching_canvas() {
-        let id = otto_plugin::ContentBlockId(3);
+        let id = savvagent_plugin::ContentBlockId(3);
         let rect = ratatui::layout::Rect {
             x: 10,
             y: 5,
             width: 40,
             height: 12,
         };
-        let cell = otto_canvas::CellPixelSize {
+        let cell = savvagent_canvas::CellPixelSize {
             width: 8,
             height: 16,
         };
@@ -3152,14 +3160,14 @@ mod tests {
 
     #[test]
     fn canvas_hit_returns_none_outside_every_rect() {
-        let id = otto_plugin::ContentBlockId(3);
+        let id = savvagent_plugin::ContentBlockId(3);
         let rect = ratatui::layout::Rect {
             x: 10,
             y: 5,
             width: 40,
             height: 12,
         };
-        let cell = otto_canvas::CellPixelSize {
+        let cell = savvagent_canvas::CellPixelSize {
             width: 8,
             height: 16,
         };
@@ -3173,12 +3181,12 @@ mod tests {
 
     #[test]
     fn canvas_hit_picks_first_matching_canvas() {
-        let cell = otto_canvas::CellPixelSize {
+        let cell = savvagent_canvas::CellPixelSize {
             width: 10,
             height: 20,
         };
-        let a = otto_plugin::ContentBlockId(1);
-        let b = otto_plugin::ContentBlockId(2);
+        let a = savvagent_plugin::ContentBlockId(1);
+        let b = savvagent_plugin::ContentBlockId(2);
         let targets = vec![
             (
                 a,
@@ -3251,7 +3259,7 @@ mod tests {
     #[test]
     fn frame_to_dynamic_image_accepts_well_formed_rgba8() {
         // 2x2 image, 4 bytes/pixel = 16 bytes total.
-        let frame = otto_plugin::Frame {
+        let frame = savvagent_plugin::Frame {
             width: 2,
             height: 2,
             format: PixelFormat::Rgba8,
@@ -3271,7 +3279,7 @@ mod tests {
     fn frame_to_dynamic_image_swaps_bgra_channels() {
         // BGRA input: (0,0,255,255) is red in BGRA but must read as red
         // (255,0,0,255) in the resulting RGBA image.
-        let frame = otto_plugin::Frame {
+        let frame = savvagent_plugin::Frame {
             width: 1,
             height: 1,
             format: PixelFormat::Bgra8,
@@ -3289,7 +3297,7 @@ mod tests {
 
     #[test]
     fn frame_to_dynamic_image_rejects_zero_dimensions() {
-        let frame = otto_plugin::Frame {
+        let frame = savvagent_plugin::Frame {
             width: 0,
             height: 10,
             format: PixelFormat::Rgba8,
@@ -3301,7 +3309,7 @@ mod tests {
     #[test]
     fn frame_to_dynamic_image_rejects_mismatched_byte_length() {
         // 2x2 should be 16 bytes; pass 8 and confirm we don't panic.
-        let frame = otto_plugin::Frame {
+        let frame = savvagent_plugin::Frame {
             width: 2,
             height: 2,
             format: PixelFormat::Rgba8,
@@ -3373,7 +3381,7 @@ mod tests {
         }
     }
 
-    /// Auto-export writes a canvas file to `~/.otto/canvases/` after
+    /// Auto-export writes a canvas file to `~/.savvagent/canvases/` after
     /// `handle_html_block_stop` finalizes the source, simulating the call
     /// sequence used by `main.rs::auto_export_canvas`.
     #[test]
@@ -3410,7 +3418,7 @@ mod tests {
     /// handler methods and keeps the `html_block_index_to_id` map in sync.
     #[test]
     fn apply_turn_event_html_block_roundtrip() {
-        use otto_host::TurnEvent;
+        use savvagent_host::TurnEvent;
 
         let mut app = fresh_app();
 
@@ -3478,9 +3486,9 @@ mod tests {
     /// Build a `TranscriptFile` with a single assistant message whose
     /// `content` is the given blocks.
     fn transcript_with_assistant_blocks(
-        blocks: Vec<otto_protocol::ContentBlock>,
+        blocks: Vec<savvagent_protocol::ContentBlock>,
     ) -> TranscriptFile {
-        use otto_protocol::{Message, Role};
+        use savvagent_protocol::{Message, Role};
         TranscriptFile {
             schema_version: 1,
             model: "test-model".into(),
@@ -3499,7 +3507,7 @@ mod tests {
     /// with a working renderer in the registry.
     #[test]
     fn replay_recreates_canvas_from_html_block() {
-        use otto_protocol::ContentBlock;
+        use savvagent_protocol::ContentBlock;
 
         let source = "<!doctype html><body><p>hello</p></body>".to_string();
         let record = transcript_with_assistant_blocks(vec![ContentBlock::Html {
@@ -3533,10 +3541,10 @@ mod tests {
     #[test]
     fn replay_restores_canvas_state_from_html_block() {
         use base64::Engine as _;
-        use otto_protocol::ContentBlock;
+        use savvagent_protocol::ContentBlock;
 
         // Deterministic state: a CanvasState with one open <details>.
-        let mut state = otto_canvas::CanvasState {
+        let mut state = savvagent_canvas::CanvasState {
             schema_version: 1,
             ..Default::default()
         };
@@ -3556,12 +3564,12 @@ mod tests {
         // Snapshot the recreated renderer; restored open_details must survive.
         let renderer = app
             .canvas_registry
-            .get_mut(otto_plugin::ContentBlockId(0))
+            .get_mut(savvagent_plugin::ContentBlockId(0))
             .expect("renderer for id 0");
         let snap = renderer
             .snapshot_state()
             .expect("snapshot non-empty after restore");
-        let restored = otto_canvas::CanvasState::from_bytes(&snap).unwrap();
+        let restored = savvagent_canvas::CanvasState::from_bytes(&snap).unwrap();
         assert!(
             !restored.open_details.is_empty(),
             "open_details must be restored from the Html block's state"
@@ -3573,7 +3581,7 @@ mod tests {
     /// each canvas's state blob under.
     #[test]
     fn replay_two_canvases_get_ids_zero_and_one_matching_save_ordinals() {
-        use otto_protocol::ContentBlock;
+        use savvagent_protocol::ContentBlock;
 
         let record = transcript_with_assistant_blocks(vec![
             ContentBlock::Html {

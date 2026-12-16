@@ -68,7 +68,7 @@ pub enum InstallProgress {
 
 /// Returned by the install path on success — carries the data
 /// [`super::config_writer`] needs to upsert the entry into
-/// `~/.otto/lsp.toml`.
+/// `~/.savvagent/lsp.toml`.
 #[derive(Debug, Clone)]
 pub struct InstallOutcome {
     /// Catalog id (matches `CatalogEntry::id`).
@@ -129,7 +129,7 @@ pub trait Downloader: Send + Sync {
 }
 
 /// Production [`Downloader`] backed by `reqwest`. Sets the
-/// `User-Agent: otto/<version>` header so GitHub's asset CDN logs
+/// `User-Agent: savvagent/<version>` header so GitHub's asset CDN logs
 /// us as a known client.
 pub struct ReqwestDownloader {
     /// The underlying client. Reused across fetches.
@@ -156,7 +156,7 @@ impl Downloader for ReqwestDownloader {
             .get(url)
             .header(
                 reqwest::header::USER_AGENT,
-                concat!("otto/", env!("CARGO_PKG_VERSION")),
+                concat!("savvagent/", env!("CARGO_PKG_VERSION")),
             )
             .send()
             .await

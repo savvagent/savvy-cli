@@ -30,7 +30,7 @@
 //! re-entrancy depth tracking lives, so keeping apply out of the
 //! dispatcher avoids two competing depth counters.
 
-use otto_plugin::{Effect, HostEvent, PluginId};
+use savvagent_plugin::{Effect, HostEvent, PluginId};
 
 use crate::plugin::manifests::Indexes;
 use crate::plugin::registry::PluginRegistry;
@@ -98,7 +98,7 @@ impl<'a> HookDispatcher<'a> {
 mod tests {
     use super::*;
     use async_trait::async_trait;
-    use otto_plugin::{
+    use savvagent_plugin::{
         Contributions, HookKind, Manifest, Plugin, PluginError, PluginId, PluginKind, StyledLine,
     };
 

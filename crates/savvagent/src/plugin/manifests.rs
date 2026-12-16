@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use otto_plugin::{
+use savvagent_plugin::{
     BoundAction, ChordPortable, ContentRendererSpec, HookKind, KeyScope, KeybindingSpec, PluginId,
     ScreenSpec, SlashSpec, SlotSpec, ToolSummarySpec,
 };
@@ -279,7 +279,7 @@ impl Indexes {
     /// existing winner's entry in place.
     pub async fn reindex_plugin(
         &mut self,
-        plugin_id: &otto_plugin::PluginId,
+        plugin_id: &savvagent_plugin::PluginId,
         registry: &crate::plugin::registry::PluginRegistry,
     ) {
         // Step 1: remove all entries currently owned by plugin_id.
@@ -354,7 +354,7 @@ impl Indexes {
 mod tests {
     use super::*;
     use async_trait::async_trait;
-    use otto_plugin::{Contributions, Manifest, Plugin, PluginKind};
+    use savvagent_plugin::{Contributions, Manifest, Plugin, PluginKind};
     use tokio::sync::RwLock;
 
     use crate::plugin::builtin::quit::ExitPlugin;
@@ -399,7 +399,7 @@ mod tests {
     async fn user_slash_exit_conflict_keeps_builtin_exit_and_builds_indexes() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("exit.md"), "shadowed").unwrap();
         std::fs::write(dir.join("hello.md"), "Hello").unwrap();
@@ -436,7 +436,7 @@ mod tests {
     async fn user_slash_reload_commands_conflict_is_hard_error() {
         let proj = tempfile::TempDir::new().unwrap();
         let home = tempfile::TempDir::new().unwrap();
-        let dir = proj.path().join(".otto/commands");
+        let dir = proj.path().join(".savvagent/commands");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("reload-commands.md"), "shadowed").unwrap();
 
@@ -485,7 +485,7 @@ mod tests {
     #[async_trait]
     impl Plugin for WithScreen {
         fn manifest(&self) -> Manifest {
-            use otto_plugin::ScreenLayout;
+            use savvagent_plugin::ScreenLayout;
             let mut contributions = Contributions::default();
             contributions.screens = vec![ScreenSpec {
                 id: self.1.clone(),
@@ -534,7 +534,7 @@ mod tests {
 
     #[tokio::test]
     async fn keybinding_conflict_is_hard_error() {
-        use otto_plugin::{Effect, KeyCodePortable, KeyEventPortable, KeyMods};
+        use savvagent_plugin::{Effect, KeyCodePortable, KeyEventPortable, KeyMods};
         let chord = ChordPortable::new(KeyEventPortable {
             code: KeyCodePortable::Char('s'),
             modifiers: KeyMods {
@@ -617,7 +617,7 @@ mod tool_summary_index_tests {
     use super::*;
     use crate::plugin::registry::PluginRegistry;
     use async_trait::async_trait;
-    use otto_plugin::{Contributions, Manifest, Plugin, PluginKind, ToolSummarySpec};
+    use savvagent_plugin::{Contributions, Manifest, Plugin, PluginKind, ToolSummarySpec};
 
     struct ClaimsTool {
         id: String,
@@ -695,7 +695,7 @@ mod content_renderer_index_tests {
     use super::*;
     use crate::plugin::registry::PluginRegistry;
     use async_trait::async_trait;
-    use otto_plugin::{ContentRendererSpec, Contributions, Manifest, Plugin, PluginKind};
+    use savvagent_plugin::{ContentRendererSpec, Contributions, Manifest, Plugin, PluginKind};
 
     /// Helper: build a PluginRegistry + Indexes with `internal:html-canvas` enabled.
     ///

@@ -7,9 +7,9 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use otto_host::{SubHost, SubagentContext, ToolCallContext, max_depth_from_env};
-use otto_plugin::{InProcessToolHandler, InProcessToolHandlerArc};
-use otto_protocol::ToolDef;
+use savvagent_host::{SubHost, SubagentContext, ToolCallContext, max_depth_from_env};
+use savvagent_plugin::{InProcessToolHandler, InProcessToolHandlerArc};
+use savvagent_protocol::ToolDef;
 use serde::Deserialize;
 use serde_json::Value;
 

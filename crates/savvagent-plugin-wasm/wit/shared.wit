@@ -1,4 +1,4 @@
-package otto:plugin@0.1.0;
+package savvagent:plugin@0.1.0;
 
 interface types {
     // ---- Key events ---------------------------------------------------
@@ -76,7 +76,7 @@ interface types {
     }
 
     // ---- Effects -----------------------------------------------------
-    // Mirror of otto_plugin::Effect (closed set; v0.9.0 §9 rule).
+    // Mirror of savvagent_plugin::Effect (closed set; v0.9.0 §9 rule).
     variant effect {
         push-note(note),
         open-screen(screen-target),
@@ -141,7 +141,7 @@ interface types {
         themes: bool,
     }
 
-    // ---- Hook discriminants (mirror otto_plugin::HookKind) -----
+    // ---- Hook discriminants (mirror savvagent_plugin::HookKind) -----
     variant hook-kind {
         host-starting,
         connect,

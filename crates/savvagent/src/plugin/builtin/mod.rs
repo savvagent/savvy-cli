@@ -38,7 +38,7 @@ pub mod language;
 
 /// `/lsp` slash command: multi-select picker over a curated LSP catalog,
 /// downloads pinned binaries (or `npm i -g`s), then merges entries into
-/// `~/.otto/lsp.toml`.
+/// `~/.savvagent/lsp.toml`.
 #[allow(dead_code)]
 pub mod lsp_installer;
 
@@ -46,7 +46,7 @@ pub mod lsp_installer;
 pub mod model;
 
 /// Manages enabled/disabled state of Optional plugins; opened via `/plugins`.
-/// Persists per-user state in `~/.otto/plugins.toml`.
+/// Persists per-user state in `~/.savvagent/plugins.toml`.
 pub mod plugins_manager;
 
 /// Rich inline Markdown rendering using ratskin (` ```md ` blocks).
@@ -62,7 +62,7 @@ pub mod resume;
 /// Saves the active transcript to disk; registered as `/save [path]`.
 pub mod save;
 
-/// Routes turns via `~/.otto/routing.toml`; registered as `/route [reload | show]`.
+/// Routes turns via `~/.savvagent/routing.toml`; registered as `/route [reload | show]`.
 pub mod route;
 
 /// Self-update plugin: version check, update banner, and `/update` slash.
@@ -85,12 +85,12 @@ pub mod user_agents;
 pub mod user_hooks;
 
 /// `internal:user-skills` — discovers Claude-Code-compatible skills from
-/// `.otto/skills/` / `.claude/skills/` and exposes them under progressive
+/// `.savvagent/skills/` / `.claude/skills/` and exposes them under progressive
 /// disclosure via the in-process `skill` tool.
 pub mod user_skills;
 
 /// `internal:user-slash-commands` — discovers user-authored slash commands
-/// from `.otto/commands/` / `.claude/commands/` and dispatches them
+/// from `.savvagent/commands/` / `.claude/commands/` and dispatches them
 /// with templating expansion.
 pub mod user_slash_commands;
 
@@ -114,7 +114,7 @@ pub mod tool_task_summary;
 /// `tool-web` `web_fetch` and `web_search` tools.
 pub mod tool_web_summary;
 
-/// Otto-internal [`provider_common::BuiltinProviderPlugin`] trait —
+/// Savvagent-internal [`provider_common::BuiltinProviderPlugin`] trait —
 /// the explicit non-WIT-portable seam where `Box<dyn ProviderClient>` is
 /// handed off from a provider plugin to the runtime.
 pub mod provider_common;
@@ -143,7 +143,7 @@ pub mod provider_local;
 pub mod migration_picker;
 
 /// `internal:html-canvas` plugin: renders model-authored HTML inline as
-/// a static canvas via otto-canvas / Blitz. Contributes the
+/// a static canvas via savvagent-canvas / Blitz. Contributes the
 /// `html` ContentRendererSpec and the system-prompt segment that
 /// instructs the model to use `html-canvas` fences.
 pub mod html_canvas;
