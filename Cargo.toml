@@ -107,19 +107,6 @@ thiserror = "2"
 # latest GitHub release is newer than the running binary).
 semver = "1"
 
-# In-place binary replacement for `/update`. We disable defaults to opt out
-# of signature verification (no signed releases yet) and keep just the
-# archive formats cargo-dist produces: `.tar.gz` on Unix
-# (`archive-tar` + `compression-flate2`) and `.zip` on Windows
-# (`archive-zip`). Pinned to 0.42 because 0.43.1 has type-inference
-# failures against rustc 1.85 / edition 2024.
-self_update = { version = "=0.42.0", default-features = false, features = [
-    "archive-tar",
-    "archive-zip",
-    "compression-flate2",
-    "rustls",
-] }
-
 # LSP wire types used by tool-lsp. We hand-roll the JSON-RPC client
 # inside tool-lsp::session for full control over framing, but reuse
 # lsp-types for the message bodies.
@@ -132,20 +119,12 @@ grep-searcher = "0.1"
 ignore = "0.4"
 globset = "0.4"
 
-# External-plugin (sub-project D) WIT tooling. `wit-bindgen` is the guest-side
-# code generator; host bindings live in `savvagent-plugin-wasm` and come from
-# `wasmtime::component::bindgen!`. The wit-bindgen workspace pin reserves a
-# single source of truth for the version downstream guest crates (Task 12
-# example plugins) pick up.
-wit-bindgen = "0.57"
-
 # Host-side WIT bindings + WASM execution for external plugins. Pinned to
 # wasmtime 34.x (the most recent stable line whose MSRV matches our
 # workspace `rust-version = 1.85`); the plan's original sketch of 24.0 is
 # >12 releases out of date. `component-model` and `async` are both default
 # features on wasmtime 34, so no explicit feature set is needed.
 wasmtime = "34"
-wasmtime-wasi = "34"
 walkdir = "2.5"
 
 # Misc

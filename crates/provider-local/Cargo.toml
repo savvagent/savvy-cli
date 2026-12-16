@@ -17,7 +17,6 @@ path = "src/lib.rs"
 savvagent-protocol.workspace = true
 savvagent-mcp.workspace = true
 savvagent-fence.workspace = true
-anyhow.workspace = true
 async-trait.workspace = true
 bytes.workspace = true
 futures.workspace = true
