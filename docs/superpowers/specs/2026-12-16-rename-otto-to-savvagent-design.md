@@ -1,7 +1,7 @@
 # Rename project from otto to savvagent — design
 
 Date: 2026-12-16
-Status: DRAFT
+Status: IMPLEMENTED (#194)
 Source: savvagent/savvy-cli#192
 
 ## Problem

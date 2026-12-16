@@ -19,24 +19,24 @@ identifier to `savvagent`, with no compatibility shim, in one PR that keeps ever
 
 ## Task 1: Move crates and binaries
 
-- [ ] `git mv` each `crates/otto*` directory and each `src/bin/otto-*.rs` file.
+- [x] `git mv` each `crates/otto*` directory and each `src/bin/otto-*.rs` file.
 
 ## Task 2: Substitute names
 
-- [ ] Rewrite GitHub URLs to `savvagent/savvy-cli`, then `otto`/`Otto`/`OTTO` → `savvagent`/`Savvagent`/`SAVVAGENT`, skipping `bottom`/`Bottom` and the historical records.
-- [ ] Fix CLAUDE.md's repo section by hand; add the `[Unreleased]` CHANGELOG entry.
+- [x] Rewrite GitHub URLs to `savvagent/savvy-cli`, then `otto`/`Otto`/`OTTO` → `savvagent`/`Savvagent`/`SAVVAGENT`, skipping `bottom`/`Bottom` and the historical records.
+- [x] Fix CLAUDE.md's repo section by hand; add the `[Unreleased]` CHANGELOG entry.
 
 ## Task 3: Splash logo
 
-- [ ] Restore the `SAVVAGENT` logo rows from before #69 and set `LOGO_WIDTH` to 78; `logo_rows_match_logo_width` passes.
+- [x] Restore the `SAVVAGENT` logo rows from before #69 and set `LOGO_WIDTH` to 78; `logo_rows_match_logo_width` passes.
 
 ## Task 4: Lockfile and fixtures
 
-- [ ] `cargo check --workspace` to regenerate `Cargo.lock`.
-- [ ] `just build-fixtures` and commit the rebuilt `.wasm` files.
+- [x] `cargo check --workspace` to regenerate `Cargo.lock`.
+- [x] `just build-fixtures` and commit the rebuilt `.wasm` files.
 
 ## Task 5: Verify
 
-- [ ] AC-1 grep is empty.
-- [ ] Gates: fmt, clippy, build, test (with `RUSTFLAGS="-D warnings"`), `dist plan`, the two `awk` guards, example plugins build.
-- [ ] `cargo build` produces `target/debug/savvagent` and `target/debug/savvagent-tool-fs`; the TUI starts.
+- [x] AC-1 grep is empty.
+- [x] Gates: fmt, clippy, build, test (with `RUSTFLAGS="-D warnings"`), `dist plan`, the two `awk` guards, example plugins build.
+- [x] `cargo build` produces `target/debug/savvagent` and `target/debug/savvagent-tool-fs`; the TUI starts.
