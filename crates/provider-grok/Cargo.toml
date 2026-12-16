@@ -5,9 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-description = "xAI Grok Chat Completions API as a Otto SPP provider"
+description = "xAI Grok Chat Completions API as a Savvagent SPP provider"
 
-# Library only. The `otto-grok` binary lives in the `otto` crate
+# Library only. The `savvagent-grok` binary lives in the `savvagent` crate
 # (a thin shim around `provider_grok::run`) so the release archive can ship
 # all binaries under a single installer.
 [lib]
@@ -15,9 +15,9 @@ name = "provider_grok"
 path = "src/lib.rs"
 
 [dependencies]
-otto-protocol.workspace = true
-otto-mcp.workspace = true
-otto-fence.workspace = true
+savvagent-protocol.workspace = true
+savvagent-mcp.workspace = true
+savvagent-fence.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
 axum.workspace = true

@@ -1,6 +1,6 @@
 //! Pure translation between SPP and Anthropic Messages API types.
 
-use otto_protocol::{self as spp};
+use savvagent_protocol::{self as spp};
 
 use crate::api;
 
