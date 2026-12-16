@@ -395,10 +395,7 @@ fn match_satisfied(
     {
         return false;
     }
-    if !m.keywords.is_empty() && !m.keywords.iter().any(|k| text_lower.contains(k)) {
-        return false;
-    }
-    true
+    m.keywords.is_empty() || m.keywords.iter().any(|k| text_lower.contains(k))
 }
 
 /// Parse `provider/model` with no surrounding file context. Returns
